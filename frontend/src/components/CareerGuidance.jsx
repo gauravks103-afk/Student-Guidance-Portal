@@ -4,13 +4,40 @@ import {
   CheckCircle2,
   Plus,
   Sparkles,
-  ArrowLeft,
   Target,
   TrendingUp,
   Layers,
   Code2,
+  Globe,
+  BarChart3,
+  BrainCircuit,
+  ShieldCheck,
+  Cloud,
+  Database,
 } from 'lucide-react';
 import { getCareerPaths } from '../services/careerService';
+import { PageHeader, AlertBanner } from './ui/PortalUI';
+
+function renderTrackIcon(trackId) {
+  switch (trackId) {
+    case 'software-dev':
+      return <Code2 size={20} />;
+    case 'web-dev':
+      return <Globe size={20} />;
+    case 'data-analytics':
+      return <BarChart3 size={20} />;
+    case 'ai-ml':
+      return <BrainCircuit size={20} />;
+    case 'cyber-security':
+      return <ShieldCheck size={20} />;
+    case 'cloud-computing':
+      return <Cloud size={20} />;
+    case 'database-admin':
+      return <Database size={20} />;
+    default:
+      return <Compass size={20} />;
+  }
+}
 
 const CAREER_TRACKS = [
   {
@@ -194,66 +221,39 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
     if (onSaveCareerGoal) {
       await onSaveCareerGoal(title);
     }
-    setSavedGoalFeedback(`Saved "${title}" as your primary Career Goal in MySQL! 🎯`);
+    setSavedGoalFeedback(`Saved "${title}" as your primary Career Goal in MySQL.`);
     setTimeout(() => setSavedGoalFeedback(''), 4500);
   }
 
   return (
-    <section className="career-section">
-      {/* Top Action Bar */}
-      <div className="profile-top-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
-        <div className="page-nav-buttons" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button className="back-btn" onClick={() => setPage('dashboard')}>
-            <ArrowLeft size={16} /> Back to Dashboard
+    <section className="career-section page-fade-in">
+      <AlertBanner variant="success" message={savedGoalFeedback} />
+
+      <PageHeader
+        eyebrow="Career Guidance Engine"
+        eyebrowIcon={Compass}
+        title="Career Guidance & Roadmaps"
+        description="Explore rule-based career recommendations matched to your verified skills, academic branch, and technical interests."
+        actions={
+          <button type="button" className="btn-primary btn-sm" onClick={() => setPage('ai-career')}>
+            <Sparkles size={15} /> Take Career Quiz
           </button>
-          <button className="back-btn" onClick={() => setPage('skills')}>
-            <Code2 size={16} /> My Skills
-          </button>
-          <button className="back-btn" onClick={() => setPage('profile')}>
-            👤 My Profile
-          </button>
-        </div>
+        }
+      />
 
-        <button
-          className="btn-primary"
-          style={{ padding: '8px 18px', fontSize: '13.5px' }}
-          onClick={() => setPage('ai-career')}
-        >
-          <Sparkles size={16} /> Take AI Career Quiz
-        </button>
-      </div>
-
-      {savedGoalFeedback && (
-        <div className="auth-alert success" style={{ marginBottom: '20px' }}>
-          <CheckCircle2 size={18} />
-          <span>{savedGoalFeedback}</span>
-        </div>
-      )}
-
-      {/* Main Heading */}
-      <div className="career-heading" style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#60a5fa', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, marginBottom: '8px' }}>
-          <Compass size={13} /> CAREER INTELLIGENCE ENGINE
-        </div>
-        <h1 style={{ fontSize: '28px', color: '#f8fafc', margin: '4px 0 8px 0' }}>Career Guidance & Roadmaps</h1>
-        <p style={{ color: '#94a3b8', fontSize: '15px' }}>
-          Real-time algorithmic career matching based on your verified skills, branch curriculum, and engineering interests.
-        </p>
-      </div>
-
-      {/* Simulator / Interactive Match Criteria Card */}
-      <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '24px', backdropFilter: 'blur(16px)', marginBottom: '32px' }}>
+      {/* Interactive Match Criteria Card */}
+      <div className="academic-card" style={{ marginBottom: '28px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '18px' }}>
-          <h3 style={{ fontSize: '16px', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Layers size={18} color="#60a5fa" /> Match Simulation Inputs
+          <h3 style={{ fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Layers size={18} color="var(--primary)" /> Match Simulation Inputs
           </h3>
-          <span style={{ fontSize: '12px', color: '#64748b' }}>
-            Toggle skills to preview how new proficiencies elevate your placement fit
+          <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+            Toggle skills below to preview how new competencies affect your match percentages
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
-          <div className="form-group" style={{ margin: 0 }}>
+        <div className="modal-form-grid" style={{ marginBottom: '18px' }}>
+          <div className="form-group">
             <label>Academic Branch</label>
             <input
               type="text"
@@ -263,25 +263,25 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
             />
           </div>
 
-          <div className="form-group" style={{ margin: 0 }}>
+          <div className="form-group">
             <label>Primary Technical Interest</label>
             <select value={selectedInterest} onChange={e => setSelectedInterest(e.target.value)}>
               <option value="Building software">Building software</option>
               <option value="Building Web Apps">Building Web Apps</option>
-              <option value="AI & Machine Learning">AI & Machine Learning</option>
+              <option value="AI & Machine Learning">AI &amp; Machine Learning</option>
               <option value="Analyzing Big Data">Analyzing Big Data</option>
               <option value="Cloud Architecture">Cloud Architecture</option>
-              <option value="Cybersecurity & Hacking">Cybersecurity & Hacking</option>
+              <option value="Cybersecurity & Hacking">Cybersecurity &amp; Hacking</option>
               <option value="Designing Databases">Designing Databases</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label style={{ fontSize: '12.5px', color: '#94a3b8', fontWeight: 500, display: 'block', marginBottom: '8px' }}>
+          <label style={{ display: 'block', marginBottom: '10px' }}>
             Active Skills Filter (Click to toggle):
           </label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="filter-pills-row">
             {['Java', 'Python', 'C++', 'JavaScript', 'React', 'SQL', 'Data Structures', 'Spring Boot', 'Cloud & AWS', 'Docker', 'Linux', 'Statistics', 'Problem Solving'].map(sk => {
               const active = selectedSkills.some(s => s.toLowerCase() === sk.toLowerCase());
               return (
@@ -289,21 +289,10 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
                   key={sk}
                   type="button"
                   onClick={() => toggleSkill(sk)}
-                  style={{
-                    background: active ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255, 255, 255, 0.04)',
-                    border: active ? '1.5px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.08)',
-                    color: active ? '#ffffff' : '#94a3b8',
-                    padding: '5px 12px',
-                    borderRadius: '20px',
-                    fontSize: '12.5px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    transition: 'all 0.2s ease',
-                  }}
+                  className={`filter-pill-btn ${active ? 'active' : ''}`}
+                  style={{ fontSize: '12.5px', padding: '5px 12px' }}
                 >
-                  {active && <CheckCircle2 size={13} color="#60a5fa" />}
+                  {active && <CheckCircle2 size={13} />}
                   {sk}
                 </button>
               );
@@ -313,7 +302,7 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
       </div>
 
       {/* Career Tracks Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
+      <div className="career-grid">
         {recommendations.map(track => {
           const isTopMatch = track.matchPercentage >= 85;
           const isCurrentGoal = profile?.careerGoal?.toLowerCase().includes(track.title.toLowerCase());
@@ -321,104 +310,62 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
           return (
             <div
               key={track.id}
-              style={{
-                background: 'rgba(15, 23, 42, 0.8)',
-                border: isTopMatch ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '16px',
-                padding: '24px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '18px',
-                backdropFilter: 'blur(16px)',
-                position: 'relative',
-                overflow: 'hidden',
-                boxShadow: isTopMatch ? '0 8px 30px rgba(37, 99, 235, 0.15)' : 'none',
-              }}
+              className="academic-card interactive card-flex-col"
+              style={{ borderColor: isTopMatch ? 'var(--secondary-border)' : 'var(--border)' }}
             >
-              {/* Header */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ fontSize: '32px' }}>{track.icon}</div>
+                    <div className={`icon-box ${isTopMatch ? 'sage' : 'blue'}`}>
+                      {renderTrackIcon(track.id)}
+                    </div>
                     <div>
-                      <span style={{ fontSize: '11px', color: '#60a5fa', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                         {track.category}
                       </span>
-                      <h3 style={{ fontSize: '18px', color: '#f8fafc', fontWeight: 700, margin: '2px 0 0 0' }}>
-                        {track.title}
-                      </h3>
+                      <h3 style={{ fontSize: '17px', marginTop: '2px' }}>{track.title}</h3>
                     </div>
                   </div>
 
-                  {/* Match Percentage Pill */}
-                  <div
-                    style={{
-                      background: isTopMatch ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.3))' : 'rgba(59, 130, 246, 0.12)',
-                      border: isTopMatch ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(59, 130, 246, 0.25)',
-                      color: isTopMatch ? '#34d399' : '#60a5fa',
-                      padding: '4px 10px',
-                      borderRadius: '12px',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <TrendingUp size={13} /> {track.matchPercentage}% Match
-                  </div>
+                  <span className={`pill-badge ${isTopMatch ? 'sage' : 'blue'}`} style={{ whiteSpace: 'nowrap' }}>
+                    <TrendingUp size={13} /> {track.matchPercentage}%
+                  </span>
                 </div>
 
-                <p style={{ color: '#94a3b8', fontSize: '13.5px', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', lineHeight: 1.55, marginBottom: '14px' }}>
                   {track.description}
                 </p>
 
-                {/* Salary & Roles */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(15, 23, 42, 0.5)', padding: '10px 14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)', marginBottom: '16px' }}>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>Typical Comp:</span>
-                  <span style={{ fontSize: '13px', color: '#34d399', fontWeight: 600 }}>{track.salaryOutlook}</span>
+                {/* Match Progress & Outlook */}
+                <div className="academic-subpanel" style={{ marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '12.5px' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Typical Compensation:</span>
+                    <span style={{ color: 'var(--secondary-text)', fontWeight: 700 }}>{track.salaryOutlook}</span>
+                  </div>
+                  <div className="progress-track" style={{ height: '6px', backgroundColor: 'var(--bg-card)' }}>
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${track.matchPercentage}%`,
+                        backgroundColor: isTopMatch ? 'var(--secondary)' : 'var(--primary)',
+                      }}
+                    />
+                  </div>
                 </div>
 
-                {/* Core Skills Match Breakdown */}
-                <div style={{ marginBottom: '16px' }}>
-                  <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '8px', fontWeight: 500 }}>
+                {/* Core Skills Evaluation */}
+                <div style={{ marginBottom: '14px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '8px', fontWeight: 600 }}>
                     Skills Evaluation:
                   </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  <div className="skills-pill-wrap">
                     {track.matchedSkills.map(sk => (
-                      <span
-                        key={sk}
-                        style={{
-                          background: 'rgba(16, 185, 129, 0.12)',
-                          border: '1px solid rgba(16, 185, 129, 0.3)',
-                          color: '#34d399',
-                          fontSize: '11px',
-                          padding: '2px 8px',
-                          borderRadius: '12px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
+                      <span key={sk} className="pill-badge sage" style={{ fontSize: '11px' }}>
                         <CheckCircle2 size={11} /> {sk}
                       </span>
                     ))}
                     {track.missingSkills.map(sk => (
-                      <span
-                        key={sk}
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.04)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          color: '#64748b',
-                          fontSize: '11px',
-                          padding: '2px 8px',
-                          borderRadius: '12px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
+                      <span key={sk} className="pill-badge neutral" style={{ fontSize: '11px' }}>
                         <Plus size={11} /> {sk}
                       </span>
                     ))}
@@ -426,43 +373,32 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
                 </div>
 
                 {/* Milestone Roadmap */}
-                <div style={{ background: 'rgba(15, 23, 42, 0.5)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '11.5px', color: '#60a5fa', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                    Roadmap Milestone:
+                <div className="academic-subpanel">
+                  <span style={{ fontSize: '11.5px', color: 'var(--primary)', fontWeight: 700, display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
+                    Roadmap Milestones
                   </span>
-                  <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0, lineHeight: 1.4 }}>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-body)', lineHeight: 1.45 }}>
                     {track.roadmap}
                   </p>
                 </div>
               </div>
 
-              {/* Action */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => handleSelectGoal(track.title)}
-                  className={isCurrentGoal ? 'btn-secondary' : 'btn-primary'}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    fontSize: '13px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  {isCurrentGoal ? (
-                    <>
-                      <CheckCircle2 size={14} color="#10b981" /> Current Target Goal
-                    </>
-                  ) : (
-                    <>
-                      <Target size={14} /> Set as My Target Goal
-                    </>
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectGoal(track.title)}
+                className={isCurrentGoal ? 'btn-secondary' : 'btn-primary'}
+                style={{ width: '100%' }}
+              >
+                {isCurrentGoal ? (
+                  <>
+                    <CheckCircle2 size={15} color="var(--secondary-text)" /> Current Target Goal
+                  </>
+                ) : (
+                  <>
+                    <Target size={15} /> Set as My Target Goal
+                  </>
+                )}
+              </button>
             </div>
           );
         })}

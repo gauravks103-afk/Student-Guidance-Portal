@@ -38,3 +38,15 @@ java-backend/package-lock.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Local database backups, keys & temporary scratch files (keeps db/schema.sql & migrate_existing_schema.sql tracked)
+/*.sql
+**/*backup*.sql
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.pem
+*.key
+*.tmp

@@ -2,19 +2,16 @@ import { useState, useEffect, useMemo } from 'react';
 import {
   Users,
   Search,
-  ArrowLeft,
   Eye,
   Edit2,
   Trash2,
   X,
-  CheckCircle2,
-  AlertCircle,
   ShieldCheck,
-  LogOut,
   RefreshCw,
 } from 'lucide-react';
 import { getAdminStudents, updateAdminStudent, deleteAdminStudent } from '../services/adminService';
 import AdminStudentDetails from './AdminStudentDetails';
+import { PageHeader, AlertBanner, EmptyState } from './ui/PortalUI';
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -27,7 +24,7 @@ const EMPTY_EDIT_FORM = {
   careerGoal: '',
 };
 
-function AdminStudents({ setPage, onLogout, adminName }) {
+function AdminStudents({ adminName }) {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
@@ -168,217 +165,247 @@ function AdminStudents({ setPage, onLogout, adminName }) {
   }
 
   return (
-    <section className="career-section admin-students-section">
-      {/* Top Navigation */}
-      <div className="profile-top-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
-        <div className="page-nav-buttons" style={{ display: 'flex', gap: '10px' }}>
-          <button
-            className="back-btn"
-            onClick={() => setPage('admin-dashboard')}
-          >
-            <ArrowLeft size={14} /> Back to Dashboard
+    <section className="career-section admin-students-section page-fade-in">
+      <PageHeader
+        eyebrow={`Student Directory • ${adminName || 'Admin'}`}
+        eyebrowIcon={ShieldCheck}
+        title="Manage Enrolled Students"
+        description="Search, review student academic profiles, edit degree details, and manage accounts across all branches."
+        actions={(
+          <button type="button" className="btn-secondary btn-sm" onClick={fetchStudents}>
+            <RefreshCw size={14} /> Refresh Directory
           </button>
-          <button
-            className="back-btn"
-            style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', borderColor: 'rgba(59, 130, 246, 0.3)' }}
-            onClick={fetchStudents}
-          >
-            <RefreshCw size={14} /> Refresh
-          </button>
-        </div>
+        )}
+      />
 
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <span style={{ fontSize: '13px', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <ShieldCheck size={16} color="#60a5fa" /> Admin: <strong style={{ color: '#f8fafc' }}>{adminName || 'Admin'}</strong>
-          </span>
-          <button
-            onClick={onLogout}
-            style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#fca5a5', padding: '6px 14px', fontSize: '12px', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-          >
-            <LogOut size={13} /> Logout
-          </button>
-        </div>
-      </div>
+      {successMessage && <AlertBanner variant="success" message={successMessage} />}
+      {errorMessage && <AlertBanner variant="error" message={errorMessage} />}
 
-      {/* Heading */}
-      <div className="career-heading" style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#60a5fa', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, marginBottom: '8px' }}>
-          <Users size={13} /> STUDENT DIRECTORY
-        </div>
-        <h1 style={{ fontSize: '28px', color: '#f8fafc', margin: '4px 0 8px 0' }}>Enrolled Students Directory</h1>
-        <p style={{ color: '#94a3b8', fontSize: '15px' }}>
-          Search, view profile credentials, edit academic paths, and manage student accounts across all branches.
-        </p>
-      </div>
-
-      {/* Notifications */}
-      {successMessage && (
-        <div className="auth-alert success" style={{ marginBottom: '18px' }}>
-          <CheckCircle2 size={18} />
-          <span>{successMessage}</span>
-        </div>
-      )}
-      {errorMessage && (
-        <div className="auth-alert error" style={{ marginBottom: '18px' }}>
-          <AlertCircle size={18} />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* Search and Filter Controls Box */}
-      <div style={{ background: 'rgba(15, 23, 42, 0.8)', borderRadius: '16px', padding: '20px', border: '1px solid rgba(255, 255, 255, 0.08)', backdropFilter: 'blur(16px)', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
-        <div style={{ flex: '1 1 240px' }}>
-          <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', fontWeight: 500, marginBottom: '6px' }}>
-            Search by Name or Email
-          </label>
-          <div style={{ position: 'relative' }}>
-            <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search students..."
-              style={{ width: '100%', padding: '9px 12px 9px 36px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: 'rgba(15, 23, 42, 0.6)', color: '#f8fafc', fontSize: '13.5px' }}
-            />
+      {/* Search and Filter Controls */}
+      <div className="toolbar-card">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
+          <div className="form-group" style={{ flex: '1 1 240px' }}>
+            <label>Search by Name or Email</label>
+            <div className="input-with-icon">
+              <Search size={16} className="input-icon" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search students..."
+              />
+            </div>
           </div>
-        </div>
 
-        <div style={{ minWidth: '160px' }}>
-          <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', fontWeight: 500, marginBottom: '6px' }}>
-            Filter by Course
-          </label>
-          <select
-            value={courseFilter}
-            onChange={e => setCourseFilter(e.target.value)}
-            style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: '#0b1329', color: '#f8fafc', fontSize: '13.5px' }}
-          >
-            {courseOptions.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
+          <div className="form-group" style={{ minWidth: '170px', flex: '0 1 200px' }}>
+            <label>Filter by Course</label>
+            <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)}>
+              {courseOptions.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
 
-        <div style={{ minWidth: '180px' }}>
-          <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', fontWeight: 500, marginBottom: '6px' }}>
-            Filter by Branch
-          </label>
-          <select
-            value={branchFilter}
-            onChange={e => setBranchFilter(e.target.value)}
-            style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: '#0b1329', color: '#f8fafc', fontSize: '13.5px' }}
-          >
-            {branchOptions.map(b => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
-        </div>
+          <div className="form-group" style={{ minWidth: '180px', flex: '0 1 220px' }}>
+            <label>Filter by Branch</label>
+            <select value={branchFilter} onChange={e => setBranchFilter(e.target.value)}>
+              {branchOptions.map(b => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          </div>
 
-        {(searchQuery || courseFilter !== 'All' || branchFilter !== 'All') && (
-          <div>
+          {(searchQuery || courseFilter !== 'All' || branchFilter !== 'All') && (
             <button
+              type="button"
               onClick={() => {
                 setSearchQuery('');
                 setCourseFilter('All');
                 setBranchFilter('All');
               }}
               className="btn-secondary"
-              style={{ padding: '9px 14px', fontSize: '13px' }}
             >
               Reset Filters
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Main Students Table */}
-      <div style={{ background: 'rgba(15, 23, 42, 0.8)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.08)', overflow: 'hidden', backdropFilter: 'blur(16px)' }}>
-        <div style={{ padding: '18px 22px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', color: '#f8fafc', fontWeight: 600 }}>
+      <div className="table-card">
+        <div className="table-card-header">
+          <h3 style={{ fontSize: '16px' }}>
             Enrolled Students ({filteredStudents.length} of {students.length})
           </h3>
-          <span style={{ fontSize: '12px', color: '#64748b' }}>
-            Credentials Protected • Plain passwords & hashes omitted
+          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            Credentials Protected &bull; Password hashes omitted
           </span>
         </div>
 
         {loading ? (
-          <div style={{ padding: '50px 20px', textAlign: 'center', color: '#94a3b8' }}>
-            <div style={{ fontSize: '26px', marginBottom: '8px' }}>⏳</div>
-            Loading student records from MySQL...
+          <div style={{ padding: '20px' }}>
+            <EmptyState
+              loading
+              title="Loading Student Directory..."
+              description="Loading student records from MySQL..."
+            />
           </div>
         ) : filteredStudents.length === 0 ? (
-          <div style={{ padding: '50px 20px', textAlign: 'center', color: '#64748b' }}>
-            <Users size={36} color="#64748b" style={{ margin: '0 auto 10px auto' }} />
-            No students matched your search criteria.
+          <div style={{ padding: '20px' }}>
+            <EmptyState
+              icon={Users}
+              title="No matching student records"
+              description="No students matched your search criteria."
+            />
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: '#94a3b8', fontSize: '12px', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '12px 16px' }}>ID</th>
-                  <th style={{ padding: '12px 16px' }}>Student</th>
-                  <th style={{ padding: '12px 16px' }}>Contact</th>
-                  <th style={{ padding: '12px 16px' }}>Course & Branch</th>
-                  <th style={{ padding: '12px 16px' }}>Semester</th>
-                  <th style={{ padding: '12px 16px' }}>Target Goal</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'center' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStudents.map(student => (
-                  <tr key={student.id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
-                    <td style={{ padding: '12px 16px', color: '#64748b', fontWeight: 600 }}>#{student.id}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <div style={{ fontWeight: 600, color: '#f8fafc' }}>{student.name}</div>
-                      <span style={{ fontSize: '11px', color: '#93c5fd', background: 'rgba(59, 130, 246, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
-                        {student.role || 'ROLE_STUDENT'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <div style={{ color: '#60a5fa' }}>{student.email}</div>
-                      <div style={{ color: '#64748b', fontSize: '12px' }}>{student.phone || 'No phone'}</div>
-                    </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <div style={{ fontWeight: 500, color: '#e2e8f0' }}>{student.course || 'B.Tech'}</div>
-                      <div style={{ color: '#94a3b8', fontSize: '12px' }}>{student.branch || 'Computer Science'}</div>
-                    </td>
-                    <td style={{ padding: '12px 16px', color: '#94a3b8' }}>
-                      {student.semester || '6th'}
-                    </td>
-                    <td style={{ padding: '12px 16px', color: '#34d399', fontWeight: 500 }}>
-                      {student.careerGoal || 'Software Engineer'}
-                    </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: '6px' }}>
-                        <button
-                          onClick={() => setViewingStudent(student)}
-                          title="View complete student details"
-                          style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#e2e8f0', padding: '5px 9px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
-                        >
-                          <Eye size={13} /> View
-                        </button>
-                        <button
-                          onClick={() => handleOpenEdit(student)}
-                          title="Edit student profile"
-                          style={{ background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.4)', color: '#93c5fd', padding: '5px 9px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
-                        >
-                          <Edit2 size={13} /> Edit
-                        </button>
-                        <button
-                          onClick={() => setDeletingStudent(student)}
-                          title="Delete student permanently"
-                          style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#fca5a5', padding: '5px 9px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
+          <>
+            <div className="desktop-table-wrap">
+              <div className="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Student</th>
+                      <th>Contact</th>
+                      <th>Course &amp; Branch</th>
+                      <th>Semester</th>
+                      <th>Target Goal</th>
+                      <th style={{ textAlign: 'center' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredStudents.map(student => (
+                      <tr key={student.id}>
+                        <td style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>#{student.id}</td>
+                        <td>
+                          <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>{student.name}</div>
+                          <span className="pill-badge blue" style={{ fontSize: '10.5px', marginTop: '4px' }}>
+                            {student.role || 'ROLE_STUDENT'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ color: 'var(--primary)', fontWeight: 500 }}>{student.email}</div>
+                          <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{student.phone || 'No phone'}</div>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 500, color: 'var(--text-main)' }}>{student.course || 'B.Tech'}</div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{student.branch || 'Computer Science'}</div>
+                        </td>
+                        <td style={{ color: 'var(--text-muted)' }}>
+                          {student.semester || '6th'}
+                        </td>
+                        <td style={{ color: 'var(--secondary-text)', fontWeight: 500 }}>
+                          {student.careerGoal || 'Not specified'}
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <div style={{ display: 'inline-flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setViewingStudent(student)}
+                              title="View complete student details"
+                              className="btn-secondary btn-sm"
+                            >
+                              <Eye size={13} /> View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(student)}
+                              title="Edit student profile"
+                              className="btn-primary btn-sm"
+                            >
+                              <Edit2 size={13} /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingStudent(student)}
+                              title="Delete student permanently"
+                              className="btn-danger btn-sm"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="mobile-data-cards">
+              {filteredStudents.map(student => (
+                <div key={student.id} className="mobile-record-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--text-main)' }}>
+                        {student.name}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <div style={{ fontSize: '12.5px', color: 'var(--primary)', wordBreak: 'break-word', marginTop: '2px' }}>
+                        {student.email}
+                      </div>
+                    </div>
+                    <span className="pill-badge blue" style={{ fontSize: '10.5px', flexShrink: 0 }}>
+                      {student.role || 'ROLE_STUDENT'}
+                    </span>
+                  </div>
+
+                  <div className="mobile-record-grid">
+                    <div>
+                      <span className="mobile-record-label">Course &amp; Branch</span>
+                      <div className="mobile-record-value">
+                        {student.course || 'B.Tech'} &middot; {student.branch || 'Computer Science'}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="mobile-record-label">Semester &amp; ID</span>
+                      <div className="mobile-record-value">
+                        {student.semester || '6th'} (#{student.id})
+                      </div>
+                    </div>
+                    <div>
+                      <span className="mobile-record-label">Phone</span>
+                      <div className="mobile-record-value">{student.phone || 'No phone'}</div>
+                    </div>
+                    <div>
+                      <span className="mobile-record-label">Target Goal</span>
+                      <div className="mobile-record-value" style={{ color: 'var(--secondary-text)' }}>
+                        {student.careerGoal || 'Not specified'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
+                    <button
+                      type="button"
+                      onClick={() => setViewingStudent(student)}
+                      className="btn-secondary btn-sm"
+                      style={{ flex: '1 1 auto' }}
+                    >
+                      <Eye size={13} /> View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(student)}
+                      className="btn-primary btn-sm"
+                      style={{ flex: '1 1 auto' }}
+                    >
+                      <Edit2 size={13} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingStudent(student)}
+                      title="Delete student permanently"
+                      aria-label={`Delete ${student.name}`}
+                      className="btn-danger btn-sm"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -393,33 +420,29 @@ function AdminStudents({ setPage, onLogout, adminName }) {
 
       {/* EDIT STUDENT MODAL */}
       {editingStudent && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }} onClick={() => setEditingStudent(null)}>
+        <div className="modal-overlay" onClick={() => setEditingStudent(null)}>
           <div
-            style={{ background: '#0b1329', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', maxWidth: '640px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '28px', boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}
+            className="modal-card"
+            style={{ maxWidth: '640px' }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '14px' }}>
-              <h2 style={{ fontSize: '18px', color: '#f8fafc', margin: 0, fontWeight: 700 }}>
-                Edit Student Profile #{editingStudent.id} ({editingStudent.name})
-              </h2>
+            <div className="modal-header">
+              <h2>Edit Student Profile #{editingStudent.id} ({editingStudent.name})</h2>
               <button
+                type="button"
                 onClick={() => setEditingStudent(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                className="modal-close-btn"
+                aria-label="Close modal"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {editError && (
-              <div className="auth-alert error" style={{ marginBottom: '14px' }}>
-                <AlertCircle size={16} />
-                <span>{editError}</span>
-              </div>
-            )}
+            {editError && <AlertBanner variant="error" message={editError} />}
 
             <form onSubmit={handleSaveEdit}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-                <div className="form-group" style={{ gridColumn: '1 / -1', margin: 0 }}>
+              <div className="modal-form-grid">
+                <div className="form-group full-col">
                   <label>Full Name *</label>
                   <input
                     type="text"
@@ -430,7 +453,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Email Address *</label>
                   <input
                     type="email"
@@ -441,7 +464,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Phone Number</label>
                   <input
                     type="tel"
@@ -451,7 +474,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Course Program</label>
                   <input
                     type="text"
@@ -461,7 +484,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Academic Branch</label>
                   <input
                     type="text"
@@ -471,7 +494,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Semester / Year</label>
                   <input
                     type="text"
@@ -481,7 +504,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ margin: 0 }}>
+                <div className="form-group">
                   <label>Career Target Goal</label>
                   <input
                     type="text"
@@ -491,7 +514,7 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                   />
                 </div>
 
-                <div className="form-group" style={{ gridColumn: '1 / -1', margin: 0 }}>
+                <div className="form-group full-col">
                   <label>Technical Skills (comma-separated)</label>
                   <textarea
                     name="skills"
@@ -502,19 +525,11 @@ function AdminStudents({ setPage, onLogout, adminName }) {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px' }}>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setEditingStudent(null)}
-                >
+              <div className="modal-actions-row">
+                <button type="button" className="btn-secondary" onClick={() => setEditingStudent(null)}>
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={editSubmitting}
-                >
+                <button type="submit" className="btn-primary" disabled={editSubmitting}>
                   {editSubmitting ? 'Saving to MySQL...' : 'Save Changes'}
                 </button>
               </div>
@@ -525,29 +540,36 @@ function AdminStudents({ setPage, onLogout, adminName }) {
 
       {/* DELETE CONFIRMATION DIALOG */}
       {deletingStudent && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }} onClick={() => setDeletingStudent(null)}>
+        <div className="modal-overlay" onClick={() => setDeletingStudent(null)}>
           <div
-            style={{ background: '#0b1329', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '16px', maxWidth: '440px', width: '100%', padding: '26px' }}
+            className="modal-card"
+            style={{ maxWidth: '440px' }}
             onClick={e => e.stopPropagation()}
           >
-            <h3 style={{ fontSize: '18px', color: '#f8fafc', margin: '0 0 10px 0' }}>Confirm Permanent Deletion</h3>
-            <p style={{ color: '#94a3b8', fontSize: '14px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-              Are you sure you want to permanently delete student <strong>"{deletingStudent.name}"</strong> (<code>{deletingStudent.email}</code>)? This action cannot be undone.
-            </p>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+            <div className="modal-header">
+              <h3 style={{ color: 'var(--danger)' }}>Confirm Permanent Deletion</h3>
               <button
                 type="button"
-                className="btn-secondary"
                 onClick={() => setDeletingStudent(null)}
+                className="modal-close-btn"
+                aria-label="Close modal"
               >
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', lineHeight: 1.55 }}>
+              Are you sure you want to permanently delete student <strong>&quot;{deletingStudent.name}&quot;</strong> (<code>{deletingStudent.email}</code>)? This action cannot be undone.
+            </p>
+
+            <div className="modal-actions-row">
+              <button type="button" className="btn-secondary" onClick={() => setDeletingStudent(null)}>
                 Cancel
               </button>
               <button
                 type="button"
+                className="btn-danger"
                 onClick={handleConfirmDelete}
                 disabled={deleteSubmitting}
-                style={{ background: '#ef4444', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '8px 18px', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer' }}
               >
                 {deleteSubmitting ? 'Deleting...' : 'Delete Student'}
               </button>

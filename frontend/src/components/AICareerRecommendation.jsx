@@ -1,6 +1,21 @@
 import { useState, useEffect } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Briefcase,
+  Code2,
+  Compass,
+  GraduationCap,
+  Lightbulb,
+  Link2,
+  RefreshCw,
+  Target,
+} from 'lucide-react';
 import { saveQuizResult, getMyQuizHistory } from '../services/careerService';
 import { isAuthenticated } from '../services/authService';
+import { PageHeader, AlertBanner } from './ui/PortalUI';
 
 const QUESTIONS = [
   {
@@ -312,6 +327,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [showResults, setShowResults] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
+  const [stepError, setStepError] = useState('');
   const [quizHistory, setQuizHistory] = useState([]);
 
   useEffect(() => {
@@ -328,6 +344,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
   }, []);
 
   function handleSelectOption(optionIndex) {
+    setStepError('');
     setSelectedAnswers(prev => ({
       ...prev,
       [currentStep]: optionIndex,
@@ -336,9 +353,10 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
 
   async function handleNext() {
     if (selectedAnswers[currentStep] === undefined) {
-      alert('Please select an option before continuing.');
+      setStepError('Please select an option before continuing.');
       return;
     }
+    setStepError('');
     if (currentStep < QUESTIONS.length - 1) {
       setCurrentStep(prev => prev + 1);
     } else {
@@ -354,7 +372,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
               secondaryMatches: JSON.stringify(computed.slice(1, 3).map(r => r.title)),
             });
             setQuizHistory(prev => [saved, ...prev]);
-            setSaveSuccessMsg(`Assessment match "${top.title}" (${top.matchScore}%) saved to MySQL!`);
+            setSaveSuccessMsg(`Assessment match "${top.title}" (${top.matchScore}%) saved to MySQL.`);
             setTimeout(() => setSaveSuccessMsg(''), 4500);
           } catch (err) {
             console.warn('Could not save quiz result to MySQL:', err.message);
@@ -365,6 +383,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
   }
 
   function handlePrevious() {
+    setStepError('');
     if (currentStep > 0) {
       setCurrentStep(prev => prev - 1);
     }
@@ -375,6 +394,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
     setCurrentStep(0);
     setShowResults(false);
     setSaveSuccessMsg('');
+    setStepError('');
   }
 
   // Calculate scores
@@ -431,7 +451,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
   function handleSaveGoal(careerTitle) {
     if (onSaveCareerGoal) {
       onSaveCareerGoal(careerTitle);
-      setSaveSuccessMsg(`Saved "${careerTitle}" as your profile career goal! 🎯`);
+      setSaveSuccessMsg(`Saved "${careerTitle}" as your profile career goal.`);
       setTimeout(() => {
         setSaveSuccessMsg('');
       }, 4000);
@@ -441,40 +461,36 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
   const currentQ = QUESTIONS[currentStep];
 
   return (
-    <section className="career-section ai-quiz-section">
+    <section className="career-section ai-quiz-section page-fade-in">
       <div className="profile-top-bar">
-        <div className="page-nav-buttons">
-          <button className="back-btn" onClick={() => setPage('dashboard')}>
-            ← Back to Dashboard
-          </button>
-          <button className="back-btn" onClick={() => setPage('home')}>
-            ← Back to Home
-          </button>
-        </div>
-        <button className="quiz-shortcut-btn" onClick={() => setPage('profile')}>
-          View Student Profile 👤
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setPage('career')}>
+          <ArrowLeft size={15} /> Back to Career Guidance
         </button>
       </div>
 
-      {saveSuccessMsg && <div className="save-alert-banner">{saveSuccessMsg}</div>}
+      <AlertBanner variant="success" message={saveSuccessMsg} />
 
-      <div className="career-heading">
-        <h1>AI Career Recommendation System 🤖</h1>
-        <p>
-          Answer 5 quick questions about your passions, favorite subjects, and problem-solving style to discover your
-          ideal tech career path.
-        </p>
-        {quizHistory.length > 0 && !showResults && (
-          <p style={{ fontSize: '13px', color: '#60a5fa', marginTop: '8px' }}>
-            Last saved assessment in MySQL: <strong>{quizHistory[0].primaryCareerMatch}</strong> ({quizHistory[0].matchPercentage}% Match)
-          </p>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Career Assessment"
+        eyebrowTone="sage"
+        eyebrowIcon={Compass}
+        title="Career Recommendation Quiz"
+        description="Answer 5 quick questions about your study interests, favorite subjects, and problem-solving style to discover your strongest role fit."
+      />
+
+      {quizHistory.length > 0 && !showResults && (
+        <div style={{ marginTop: '-12px', marginBottom: '22px' }}>
+          <div className="academic-subpanel" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 14px', fontSize: '13px' }}>
+            <Award size={15} color="var(--primary)" />
+            <span>
+              Last saved assessment: <strong>{quizHistory[0].primaryCareerMatch}</strong> ({quizHistory[0].matchPercentage}% Match)
+            </span>
+          </div>
+        </div>
+      )}
 
       {!showResults ? (
-        /* Questionnaire Box */
         <div className="quiz-wrapper-card">
-          {/* Progress bar */}
           <div className="quiz-progress-bar-container">
             <div className="quiz-progress-info">
               <span className="quiz-step-counter">
@@ -486,24 +502,32 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
               <div
                 className="progress-fill"
                 style={{ width: `${((currentStep + 1) / QUESTIONS.length) * 100}%` }}
-              ></div>
+              />
             </div>
           </div>
 
-          {/* Question Text */}
+          <AlertBanner variant="error" message={stepError} />
+
           <div className="quiz-question-box">
             <h2>{currentQ.question}</h2>
           </div>
 
-          {/* Options */}
           <div className="quiz-options-list">
             {currentQ.options.map((opt, idx) => {
               const isSelected = selectedAnswers[currentStep] === idx;
               return (
                 <div
                   key={idx}
+                  role="button"
+                  tabIndex={0}
                   className={`quiz-option-card ${isSelected ? 'selected' : ''}`}
                   onClick={() => handleSelectOption(idx)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectOption(idx);
+                    }
+                  }}
                 >
                   <div className="option-radio-circle">{isSelected ? '✓' : ''}</div>
                   <span className="option-text">{opt.label}</span>
@@ -512,48 +536,46 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
             })}
           </div>
 
-          {/* Navigation Controls */}
           <div className="quiz-nav-row">
-            <button className="quiz-prev-btn" onClick={handlePrevious} disabled={currentStep === 0}>
-              ← Previous
+            <button type="button" className="quiz-prev-btn" onClick={handlePrevious} disabled={currentStep === 0}>
+              <ArrowLeft size={15} /> Previous
             </button>
-            <button className="quiz-next-btn" onClick={handleNext}>
-              {currentStep === QUESTIONS.length - 1 ? 'Analyze & Show My Match 🚀' : 'Next Question →'}
+            <button type="button" className="quiz-next-btn" onClick={handleNext}>
+              {currentStep === QUESTIONS.length - 1 ? 'Analyze & Show My Match' : 'Next Question'} <ArrowRight size={15} />
             </button>
           </div>
         </div>
       ) : (
-        /* Results Section */
         <div className="quiz-results-container">
           <div className="results-hero-banner">
-            <span className="results-celebrate-icon">🎉</span>
-            <h2>Your AI Career Analysis is Ready!</h2>
-            <p>Based on your answers, here is your most personalized career roadmap:</p>
+            <div className="results-celebrate-icon">
+              <Award size={24} />
+            </div>
+            <h2>Your Career Analysis is Ready</h2>
+            <p>Based on your responses, here is your highest-fit academic and career roadmap:</p>
           </div>
 
-          {/* Top Recommendation Highlight Card */}
           {topMatch && (
             <div className="top-match-card">
               <div className="top-match-header">
-                <div className="match-badge">⭐ Best Fit: {topMatch.matchScore}% Match</div>
-                <div className="top-match-icon">{topMatch.icon}</div>
-                <h2>{topMatch.title}</h2>
+                <div className="match-badge">Best Fit: {topMatch.matchScore}% Match</div>
+                <h2 style={{ fontSize: '24px' }}>{topMatch.title}</h2>
                 <span className="track-sub-badge">{topMatch.badge}</span>
               </div>
 
               <div className="top-match-body">
                 <div className="match-detail-section">
-                  <h4>📖 Role Overview</h4>
+                  <h4><BookOpen size={15} /> Role Overview</h4>
                   <p>{topMatch.description}</p>
                 </div>
 
                 <div className="match-detail-section">
-                  <h4>💡 Why This Matches Your Profile</h4>
+                  <h4><Lightbulb size={15} /> Why This Matches Your Profile</h4>
                   <p>{topMatch.whyMatch}</p>
                 </div>
 
                 <div className="match-detail-section">
-                  <h4>🛠️ Core Skills You Need to Master</h4>
+                  <h4><Code2 size={15} /> Core Skills to Master</h4>
                   <div className="tags-container">
                     {topMatch.requiredSkills.map((sk, i) => (
                       <span key={i} className="profile-tag tech-tag">
@@ -564,7 +586,7 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
                 </div>
 
                 <div className="match-detail-section">
-                  <h4>🎓 Recommended Certifications & Courses</h4>
+                  <h4><GraduationCap size={15} /> Recommended Courses &amp; Certifications</h4>
                   <ul className="courses-list">
                     {topMatch.recommendedCourses.map((c, i) => (
                       <li key={i}>{c}</li>
@@ -573,57 +595,56 @@ function AICareerRecommendation({ onSaveCareerGoal, setPage }) {
                 </div>
 
                 <div className="match-detail-section">
-                  <h4>🔗 Recommended Learning Resources</h4>
+                  <h4><Link2 size={15} /> Recommended Learning Resources</h4>
                   <p className="resources-info-text">{topMatch.recommendedResources}</p>
                 </div>
               </div>
 
               <div className="top-match-footer">
-                <button className="save-goal-btn" onClick={() => handleSaveGoal(topMatch.title)}>
-                  🎯 Save as My Profile Career Goal
+                <button type="button" className="save-goal-btn" onClick={() => handleSaveGoal(topMatch.title)}>
+                  <Target size={15} /> Save as My Profile Career Goal
                 </button>
-                <button className="explore-resources-btn" onClick={() => setPage('resources')}>
-                  📖 Browse Learning Resources
+                <button type="button" className="explore-resources-btn" onClick={() => setPage('resources')}>
+                  <BookOpen size={15} /> Browse Learning Resources
                 </button>
               </div>
             </div>
           )}
 
-          {/* Runner-up Matches */}
           <div className="runner-ups-section">
-            <h3 className="runner-ups-heading">🥈 Alternative Strong Career Matches</h3>
+            <h3 className="runner-ups-heading">Alternative Strong Career Matches</h3>
             <div className="runner-ups-grid">
               {runnerUps.map((track, i) => (
                 <div key={i} className="runner-up-card">
-                  <div className="runner-up-header">
-                    <span className="runner-icon">{track.icon}</span>
-                    <div>
-                      <h4>{track.title}</h4>
-                      <span className="runner-match-badge">{track.matchScore}% Match</span>
+                  <div>
+                    <div className="runner-up-header">
+                      <div className="icon-box blue">
+                        <Compass size={18} />
+                      </div>
+                      <div>
+                        <h4 style={{ fontSize: '16px' }}>{track.title}</h4>
+                        <span className="runner-match-badge">{track.matchScore}% Match</span>
+                      </div>
+                    </div>
+                    <p className="runner-desc" style={{ marginTop: '10px' }}>{track.description}</p>
+                    <div className="runner-skills" style={{ marginTop: '10px' }}>
+                      <strong>Key Skills:</strong> {track.requiredSkills.slice(0, 3).join(', ')}
                     </div>
                   </div>
-                  <p className="runner-desc">{track.description}</p>
-                  <div className="runner-skills">
-                    <strong>Key Skills:</strong> {track.requiredSkills.slice(0, 3).join(', ')}
-                  </div>
-                  <button className="runner-save-btn" onClick={() => handleSaveGoal(track.title)}>
-                    Set as Goal
+                  <button type="button" className="runner-save-btn btn-sm" onClick={() => handleSaveGoal(track.title)}>
+                    <Target size={14} /> Set as Goal
                   </button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Action Row */}
           <div className="results-actions-row">
-            <button className="retake-quiz-btn" onClick={handleRetake}>
-              🔄 Retake Career Assessment
+            <button type="button" className="retake-quiz-btn" onClick={handleRetake}>
+              <RefreshCw size={15} /> Retake Assessment
             </button>
-            <button className="back-btn" onClick={() => setPage('career')}>
-              💼 View All Career Paths
-            </button>
-            <button className="back-btn" onClick={() => setPage('dashboard')}>
-              ← Back to Dashboard
+            <button type="button" className="back-btn" onClick={() => setPage('career')}>
+              <Briefcase size={15} /> Back to Career Guidance
             </button>
           </div>
         </div>

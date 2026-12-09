@@ -7,9 +7,7 @@ import {
   Edit2,
   Trash2,
   X,
-  CheckCircle2,
   AlertCircle,
-  ArrowLeft,
 } from 'lucide-react';
 import {
   getResources,
@@ -18,6 +16,7 @@ import {
   deleteResource,
 } from '../services/resourceService';
 import { getCurrentStudent } from '../services/authService';
+import { PageHeader, AlertBanner, EmptyState } from './ui/PortalUI';
 
 const CATEGORIES = [
   'All',
@@ -38,7 +37,7 @@ const EMPTY_RESOURCE_FORM = {
   url: '',
 };
 
-function Resources({ setPage, isAdmin = false }) {
+function Resources({ isAdmin = false }) {
   const canManageResources = Boolean(isAdmin || getCurrentStudent()?.role === 'ROLE_ADMIN');
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -156,104 +155,54 @@ function Resources({ setPage, isAdmin = false }) {
   });
 
   return (
-    <section className="career-section">
-      {/* Top Bar */}
-      <div className="profile-top-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
-        <div className="page-nav-buttons" style={{ display: 'flex', gap: '10px' }}>
-          <button className="back-btn" onClick={() => setPage('home')}>
-            <ArrowLeft size={16} /> Back to Home
-          </button>
-          <button className="back-btn" onClick={() => setPage(canManageResources ? 'admin-dashboard' : 'dashboard')}>
-            📊 Dashboard
-          </button>
-        </div>
+    <section className="career-section page-fade-in">
+      <PageHeader
+        eyebrow="Curated Knowledge Base"
+        eyebrowIcon={BookOpen}
+        title="Learning Resources & Portals"
+        description="Explore vetted documentation, tutorials, and open practice guides stored in MySQL."
+        actions={
+          canManageResources && (
+            <button type="button" className="btn-primary btn-sm" onClick={handleOpenAddModal}>
+              <Plus size={15} /> Contribute Resource
+            </button>
+          )
+        }
+      />
 
-        {canManageResources && (
-          <button
-            className="btn-primary"
-            onClick={handleOpenAddModal}
-            style={{ padding: '8px 18px', fontSize: '13.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Plus size={16} /> Contribute Resource
-          </button>
-        )}
-      </div>
+      <AlertBanner variant="success" message={successMessage} />
+      <AlertBanner variant="error" message={errorMessage} />
 
-      {/* Main Heading */}
-      <div className="career-heading" style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#60a5fa', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, marginBottom: '8px' }}>
-          <BookOpen size={13} /> CURATED KNOWLEDGE BASE
-        </div>
-        <h1 style={{ fontSize: '28px', color: '#f8fafc', margin: '4px 0 8px 0' }}>Learning Resources & Portals</h1>
-        <p style={{ color: '#94a3b8', fontSize: '15px' }}>
-          Explore vetted documentation, practice sandboxes, and learning guides stored in MySQL database.
-        </p>
-      </div>
-
-      {/* Alerts */}
-      {successMessage && (
-        <div className="auth-alert success" style={{ marginBottom: '20px' }}>
-          <CheckCircle2 size={18} />
-          <span>{successMessage}</span>
-        </div>
-      )}
-      {errorMessage && (
-        <div className="auth-alert error" style={{ marginBottom: '20px' }}>
-          <AlertCircle size={18} />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* Search & Filter Toolbar */}
-      <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(16px)', marginBottom: '28px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {/* Search Bar */}
-        <div style={{ position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+      {/* Search & Category Filter Toolbar */}
+      <div className="toolbar-card">
+        <div className="input-with-icon">
+          <Search size={17} className="input-icon" />
           <input
             type="text"
             placeholder="Search resources by topic, keyword, or language (e.g. React, Spring Boot, DSA)..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '12px 16px 12px 46px',
-              background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '10px',
-              color: '#f8fafc',
-              fontSize: '14px',
-              outline: 'none',
-            }}
+            style={{ paddingRight: searchQuery ? '40px' : '14px' }}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              className="password-toggle-btn"
+              aria-label="Clear search"
             >
               <X size={16} />
             </button>
           )}
         </div>
 
-        {/* Category Filter Pills */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="filter-pills-row">
           {CATEGORIES.map(cat => (
             <button
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              style={{
-                background: activeCategory === cat ? 'linear-gradient(135deg, #2563eb, #1d4ed8)' : 'rgba(15, 23, 42, 0.6)',
-                border: activeCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.08)',
-                color: activeCategory === cat ? '#ffffff' : '#94a3b8',
-                padding: '6px 14px',
-                borderRadius: '20px',
-                fontSize: '12.5px',
-                fontWeight: activeCategory === cat ? 600 : 400,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-              }}
+              className={`filter-pill-btn ${activeCategory === cat ? 'active' : ''}`}
             >
               {cat}
             </button>
@@ -261,58 +210,41 @@ function Resources({ setPage, isAdmin = false }) {
         </div>
       </div>
 
-      {/* Resources Cards Grid */}
+      {/* Resources Grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-          <div style={{ fontSize: '28px', marginBottom: '8px' }}>⏳</div>
-          <h4 style={{ color: '#e2e8f0', margin: 0 }}>Querying learning resources from MySQL...</h4>
-        </div>
+        <EmptyState loading title="Loading learning resources from MySQL..." />
       ) : filteredResources.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '50px 20px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-          <BookOpen size={40} color="#64748b" style={{ margin: '0 auto 12px auto' }} />
-          <h4 style={{ color: '#f8fafc', margin: '0 0 6px 0' }}>No matching resources found</h4>
-          <p style={{ color: '#94a3b8', fontSize: '13.5px', margin: 0 }}>
-            Try searching a different term or select another category filter.
-          </p>
-        </div>
+        <EmptyState
+          icon={BookOpen}
+          title="No matching resources found"
+          description="Try searching another term or selecting a different category filter."
+        />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
+        <div className="cards-grid-auto">
           {filteredResources.map(res => (
-            <div
-              key={res.id}
-              style={{
-                background: 'rgba(15, 23, 42, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '16px',
-                padding: '22px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '16px',
-                backdropFilter: 'blur(12px)',
-                transition: 'transform 0.2s ease, border-color 0.2s ease',
-              }}
-            >
+            <div key={res.id} className="academic-card interactive card-flex-col">
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '11px', color: '#60a5fa', background: 'rgba(59, 130, 246, 0.12)', padding: '2px 8px', borderRadius: '10px', fontWeight: 600 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                  <span className="pill-badge blue" style={{ fontSize: '11px' }}>
                     {res.category || 'General'}
                   </span>
                   {canManageResources && (
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '4px' }}>
                       <button
                         type="button"
                         onClick={() => handleOpenEditModal(res)}
-                        style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                        className="btn-ghost-icon"
                         title="Edit resource"
+                        aria-label={`Edit ${res.title}`}
                       >
                         <Edit2 size={15} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(res)}
-                        style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                        className="btn-ghost-icon"
                         title="Delete resource"
+                        aria-label={`Delete ${res.title}`}
                       >
                         <Trash2 size={15} />
                       </button>
@@ -320,34 +252,21 @@ function Resources({ setPage, isAdmin = false }) {
                   )}
                 </div>
 
-                <h3 style={{ fontSize: '17px', color: '#f8fafc', fontWeight: 700, margin: '0 0 8px 0' }}>
-                  {res.title}
-                </h3>
-                <p style={{ color: '#94a3b8', fontSize: '13.5px', lineHeight: 1.5, margin: 0 }}>
+                <h3 style={{ fontSize: '17px', marginBottom: '8px' }}>{res.title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', lineHeight: 1.55 }}>
                   {res.description}
                 </p>
               </div>
 
-              <div>
-                <a
-                  href={res.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    width: '100%',
-                    padding: '9px',
-                    fontSize: '13px',
-                    textDecoration: 'none',
-                  }}
-                >
-                  Visit Learning Portal <ExternalLink size={14} />
-                </a>
-              </div>
+              <a
+                href={res.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%' }}
+              >
+                Visit Learning Portal <ExternalLink size={14} />
+              </a>
             </div>
           ))}
         </div>
@@ -355,30 +274,31 @@ function Resources({ setPage, isAdmin = false }) {
 
       {/* Add / Edit Modal (Admin only) */}
       {canManageResources && isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
-          <div style={{ background: '#0b1329', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', maxWidth: '520px', width: '100%', padding: '28px', boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h3 style={{ fontSize: '18px', color: '#f8fafc', margin: 0 }}>
-                {editingId ? 'Edit Resource' : 'Contribute New Resource'}
-              </h3>
+        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+          <div className="modal-card" style={{ maxWidth: '520px' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{editingId ? 'Edit Resource' : 'Contribute New Resource'}</h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                className="modal-close-btn"
+                aria-label="Close modal"
               >
                 <X size={20} />
               </button>
             </div>
 
             {modalError && (
-              <div className="auth-alert error" style={{ marginBottom: '16px' }}>
-                <AlertCircle size={16} />
-                <span>{modalError}</span>
+              <div className="auth-alert error">
+                <div className="alert-banner-content">
+                  <AlertCircle size={16} />
+                  <span>{modalError}</span>
+                </div>
               </div>
             )}
 
-            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="form-group" style={{ margin: 0 }}>
+            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-group">
                 <label>Resource Title *</label>
                 <input
                   type="text"
@@ -389,7 +309,7 @@ function Resources({ setPage, isAdmin = false }) {
                 />
               </div>
 
-              <div className="form-group" style={{ margin: 0 }}>
+              <div className="form-group">
                 <label>Category *</label>
                 <select
                   value={formData.category}
@@ -401,7 +321,7 @@ function Resources({ setPage, isAdmin = false }) {
                 </select>
               </div>
 
-              <div className="form-group" style={{ margin: 0 }}>
+              <div className="form-group">
                 <label>URL / Destination Link *</label>
                 <input
                   type="url"
@@ -412,7 +332,7 @@ function Resources({ setPage, isAdmin = false }) {
                 />
               </div>
 
-              <div className="form-group" style={{ margin: 0 }}>
+              <div className="form-group">
                 <label>Brief Description *</label>
                 <textarea
                   rows="3"
@@ -423,19 +343,11 @@ function Resources({ setPage, isAdmin = false }) {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setIsModalOpen(false)}
-                >
+              <div className="modal-actions-row">
+                <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={submitting}
-                >
+                <button type="submit" className="btn-primary" disabled={submitting}>
                   {submitting ? 'Saving to MySQL...' : editingId ? 'Save Changes' : 'Add Resource'}
                 </button>
               </div>
@@ -446,26 +358,27 @@ function Resources({ setPage, isAdmin = false }) {
 
       {/* Delete Confirmation Modal (Admin only) */}
       {canManageResources && deleteTarget && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
-          <div style={{ background: '#0b1329', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '16px', maxWidth: '440px', width: '100%', padding: '24px' }}>
-            <h3 style={{ fontSize: '18px', color: '#f8fafc', margin: '0 0 10px 0' }}>Confirm Deletion</h3>
-            <p style={{ color: '#94a3b8', fontSize: '14px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-              Are you sure you want to remove <strong>"{deleteTarget.title}"</strong> from the MySQL database? This action cannot be undone.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+        <div className="modal-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="modal-card" style={{ maxWidth: '440px' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ color: 'var(--danger)' }}>Confirm Deletion</h3>
               <button
                 type="button"
-                className="btn-secondary"
                 onClick={() => setDeleteTarget(null)}
+                className="modal-close-btn"
+                aria-label="Close modal"
               >
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', lineHeight: 1.55 }}>
+              Are you sure you want to remove <strong>&quot;{deleteTarget.title}&quot;</strong> from the MySQL database? This action cannot be undone.
+            </p>
+            <div className="modal-actions-row">
+              <button type="button" className="btn-secondary" onClick={() => setDeleteTarget(null)}>
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={deleting}
-                style={{ background: '#ef4444', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer' }}
-              >
+              <button type="button" className="btn-danger" onClick={handleConfirmDelete} disabled={deleting}>
                 {deleting ? 'Deleting...' : 'Delete Resource'}
               </button>
             </div>

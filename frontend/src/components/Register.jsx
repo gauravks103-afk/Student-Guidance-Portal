@@ -10,11 +10,12 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Sparkles,
+  Compass,
   ShieldCheck,
-  AlertCircle,
+  ArrowLeft,
 } from 'lucide-react';
 import { registerStudent } from '../services/authService';
+import { AlertBanner } from './ui/PortalUI';
 
 function Register({ setPage, onRegisterSuccess }) {
   const [formData, setFormData] = useState({
@@ -37,7 +38,7 @@ function Register({ setPage, onRegisterSuccess }) {
   // Dynamic Password Strength Meter
   const passwordStrength = useMemo(() => {
     const pwd = formData.password;
-    if (!pwd) return { score: 0, label: 'Not entered', color: '#64748b' };
+    if (!pwd) return { score: 0, label: 'Not entered', color: '#748078' };
     let score = 0;
     if (pwd.length >= 6) score += 1;
     if (pwd.length >= 8) score += 1;
@@ -45,10 +46,10 @@ function Register({ setPage, onRegisterSuccess }) {
     if (/[0-9]/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: 1, label: 'Weak', color: '#ef4444' };
-    if (score <= 3) return { score: 2, label: 'Fair', color: '#f59e0b' };
-    if (score === 4) return { score: 3, label: 'Good', color: '#3b82f6' };
-    return { score: 4, label: 'Strong', color: '#10b981' };
+    if (score <= 1) return { score: 1, label: 'Weak', color: '#C5534B' };
+    if (score <= 3) return { score: 2, label: 'Fair', color: '#B38820' };
+    if (score === 4) return { score: 3, label: 'Good', color: '#547DA5' };
+    return { score: 4, label: 'Strong', color: '#466651' };
   }, [formData.password]);
 
   function handleChange(e) {
@@ -136,52 +137,57 @@ function Register({ setPage, onRegisterSuccess }) {
   }
 
   return (
-    <section className="auth-split-wrapper">
-      <div className="auth-split-container" style={{ maxWidth: '1100px' }}>
-        {/* Left Side: Brand & Benefits Showcase */}
+    <section className="auth-split-wrapper page-fade-in">
+      <div className="auth-split-container">
+        {/* Left Side: Academic Portal Highlights */}
         <div className="auth-brand-side">
-          <div className="auth-brand-top">
-            <div className="auth-brand-logo">
-              <GraduationCap size={28} className="auth-brand-logo-icon" />
-              <span>Student Guidance</span>
+          <div>
+            <div className="auth-brand-top">
+              <div className="auth-brand-logo" onClick={() => setPage('home')}>
+                <div className="brand-icon">
+                  <GraduationCap size={20} />
+                </div>
+                <span>Student Guidance</span>
+              </div>
+              <span className="auth-brand-badge">Student Portal</span>
             </div>
-            <span className="auth-brand-badge">Student Portal</span>
-          </div>
 
-          <div className="auth-brand-body">
-            <h2>Accelerate Your Academic & Professional Journey 🚀</h2>
-            <p>
-              Join thousands of aspiring students unlocking personalized career recommendations, verified skills portfolios, and structured roadmaps.
-            </p>
+            <div className="auth-brand-body" style={{ marginTop: '28px' }}>
+              <span className="section-eyebrow sage">Student Registration</span>
+              <h2>Begin Your Academic &amp; Career Journey</h2>
+              <p>
+                Create your university guidance account to organize verified skills, track semester progress, and explore structured career roadmaps.
+              </p>
 
-            <div className="auth-features-list">
-              <div className="auth-feature-item">
-                <div className="auth-feature-icon">
-                  <Sparkles size={18} />
+              <div className="auth-features-list">
+                <div className="auth-feature-item">
+                  <div className="auth-feature-icon">
+                    <Compass size={17} />
+                  </div>
+                  <div className="auth-feature-text">
+                    <h4>Structured Career Matching</h4>
+                    <p>Compare your skills against software, data, AI, cloud, and security tracks.</p>
+                  </div>
                 </div>
-                <div className="auth-feature-text">
-                  <h4>Intelligent Career Mapping</h4>
-                  <p>Dynamic algorithms match your technical strengths with industry job profiles.</p>
-                </div>
-              </div>
 
-              <div className="auth-feature-item">
-                <div className="auth-feature-icon">
-                  <ShieldCheck size={18} />
+                <div className="auth-feature-item">
+                  <div className="auth-feature-icon">
+                    <ShieldCheck size={17} />
+                  </div>
+                  <div className="auth-feature-text">
+                    <h4>Secure Credentials</h4>
+                    <p>Protected with BCrypt password hashing and JWT session authorization.</p>
+                  </div>
                 </div>
-                <div className="auth-feature-text">
-                  <h4>Enterprise-Grade Security</h4>
-                  <p>Protected by Spring Security 6 with BCrypt cryptographic hashing and JWT tokens.</p>
-                </div>
-              </div>
 
-              <div className="auth-feature-item">
-                <div className="auth-feature-icon">
-                  <BookOpen size={18} />
-                </div>
-                <div className="auth-feature-text">
-                  <h4>Curated Learning Roadmaps</h4>
-                  <p>Step-by-step milestones with vetted resources for full-stack, AI, cloud, and security.</p>
+                <div className="auth-feature-item">
+                  <div className="auth-feature-icon">
+                    <BookOpen size={17} />
+                  </div>
+                  <div className="auth-feature-text">
+                    <h4>Curated Study Resources</h4>
+                    <p>Browse verified documentation and learning guides organized by subject.</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -194,13 +200,13 @@ function Register({ setPage, onRegisterSuccess }) {
             </div>
             <div className="auth-brand-stat-divider" />
             <div className="auth-brand-stat">
-              <span className="stat-number">95%</span>
-              <span className="stat-label">Career Clarity</span>
+              <span className="stat-number">7+</span>
+              <span className="stat-label">Career Tracks</span>
             </div>
             <div className="auth-brand-stat-divider" />
             <div className="auth-brand-stat">
-              <span className="stat-number">100%</span>
-              <span className="stat-label">Free Access</span>
+              <span className="stat-number">Free</span>
+              <span className="stat-label">Academic Access</span>
             </div>
           </div>
         </div>
@@ -213,26 +219,21 @@ function Register({ setPage, onRegisterSuccess }) {
               className="auth-back-link"
               onClick={() => setPage('home')}
             >
-              ← Back to Home
+              <ArrowLeft size={15} /> Back to Home
             </button>
-            <h2>Create Your Student Account 🎓</h2>
-            <p>Fill in your academic and contact details to get started.</p>
+            <h2>Create Your Student Account</h2>
+            <p>Enter your academic details and contact information to get started.</p>
           </div>
 
-          {errorMessage && (
-            <div className="auth-alert error">
-              <AlertCircle size={18} />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+          <AlertBanner variant="error" message={errorMessage} />
 
           <form onSubmit={handleSubmit} noValidate>
-            <div className="auth-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+            <div className="auth-form-grid">
               {/* Full Name */}
               <div className="form-group">
                 <label>Full Name *</label>
                 <div className="input-with-icon">
-                  <User size={18} className="input-icon" />
+                  <User size={17} className="input-icon" />
                   <input
                     type="text"
                     name="fullName"
@@ -250,7 +251,7 @@ function Register({ setPage, onRegisterSuccess }) {
               <div className="form-group">
                 <label>Email Address *</label>
                 <div className="input-with-icon">
-                  <Mail size={18} className="input-icon" />
+                  <Mail size={17} className="input-icon" />
                   <input
                     type="email"
                     name="email"
@@ -268,7 +269,7 @@ function Register({ setPage, onRegisterSuccess }) {
               <div className="form-group">
                 <label>Password *</label>
                 <div className="input-with-icon">
-                  <Lock size={18} className="input-icon" />
+                  <Lock size={17} className="input-icon" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="password"
@@ -280,24 +281,24 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="button"
                     className="password-toggle-btn"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     tabIndex="-1"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                {/* Password Strength Indicator */}
                 {formData.password && (
-                  <div style={{ marginTop: '6px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '4px' }}>
-                      <span style={{ color: '#94a3b8' }}>Password Strength:</span>
+                  <div style={{ marginTop: '4px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '4px' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>Strength:</span>
                       <span style={{ color: passwordStrength.color, fontWeight: 600 }}>{passwordStrength.label}</span>
                     </div>
-                    <div style={{ height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+                    <div style={{ height: '5px', backgroundColor: 'var(--bg-subtle)', borderRadius: '3px', overflow: 'hidden', border: '1px solid var(--border)' }}>
                       <div
                         style={{
                           height: '100%',
                           width: `${(passwordStrength.score / 4) * 100}%`,
-                          background: passwordStrength.color,
+                          backgroundColor: passwordStrength.color,
                           transition: 'width 0.3s ease',
                         }}
                       />
@@ -313,7 +314,7 @@ function Register({ setPage, onRegisterSuccess }) {
               <div className="form-group">
                 <label>Confirm Password *</label>
                 <div className="input-with-icon">
-                  <Lock size={18} className="input-icon" />
+                  <Lock size={17} className="input-icon" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
@@ -325,6 +326,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="button"
                     className="password-toggle-btn"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     tabIndex="-1"
                   >
                     {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -339,7 +341,7 @@ function Register({ setPage, onRegisterSuccess }) {
               <div className="form-group">
                 <label>Phone Number *</label>
                 <div className="input-with-icon">
-                  <Phone size={18} className="input-icon" />
+                  <Phone size={17} className="input-icon" />
                   <input
                     type="tel"
                     name="phone"
@@ -353,51 +355,11 @@ function Register({ setPage, onRegisterSuccess }) {
                 )}
               </div>
 
-              {/* Course */}
-              <div className="form-group">
-                <label>Degree / Course *</label>
-                <div className="input-with-icon">
-                  <BookOpen size={18} className="input-icon" />
-                  <select
-                    name="course"
-                    value={formData.course}
-                    onChange={handleChange}
-                  >
-                    <option value="B.Tech">Bachelor of Technology (B.Tech)</option>
-                    <option value="BCA">Bachelor of Computer Applications (BCA)</option>
-                    <option value="B.Sc">Bachelor of Science (B.Sc)</option>
-                    <option value="M.Tech">Master of Technology (M.Tech)</option>
-                    <option value="MCA">Master of Computer Applications (MCA)</option>
-                  </select>
-                </div>
-                {validationErrors.course && (
-                  <span className="field-error-text">{validationErrors.course}</span>
-                )}
-              </div>
-
-              {/* Branch */}
-              <div className="form-group">
-                <label>Department / Branch *</label>
-                <div className="input-with-icon">
-                  <Layers size={18} className="input-icon" />
-                  <input
-                    type="text"
-                    name="branch"
-                    placeholder="e.g. Computer Science & AI"
-                    value={formData.branch}
-                    onChange={handleChange}
-                  />
-                </div>
-                {validationErrors.branch && (
-                  <span className="field-error-text">{validationErrors.branch}</span>
-                )}
-              </div>
-
               {/* Semester */}
               <div className="form-group">
                 <label>Current Semester *</label>
                 <div className="input-with-icon">
-                  <GraduationCap size={18} className="input-icon" />
+                  <GraduationCap size={17} className="input-icon" />
                   <select
                     name="semester"
                     value={formData.semester}
@@ -417,23 +379,60 @@ function Register({ setPage, onRegisterSuccess }) {
                   <span className="field-error-text">{validationErrors.semester}</span>
                 )}
               </div>
+
+              {/* Course */}
+              <div className="form-group full-col">
+                <label>Degree / Course *</label>
+                <div className="input-with-icon">
+                  <BookOpen size={17} className="input-icon" />
+                  <select
+                    name="course"
+                    value={formData.course}
+                    onChange={handleChange}
+                  >
+                    <option value="B.Tech">Bachelor of Technology (B.Tech)</option>
+                    <option value="BCA">Bachelor of Computer Applications (BCA)</option>
+                    <option value="B.Sc">Bachelor of Science (B.Sc)</option>
+                    <option value="M.Tech">Master of Technology (M.Tech)</option>
+                    <option value="MCA">Master of Computer Applications (MCA)</option>
+                  </select>
+                </div>
+                {validationErrors.course && (
+                  <span className="field-error-text">{validationErrors.course}</span>
+                )}
+              </div>
+
+              {/* Branch */}
+              <div className="form-group full-col">
+                <label>Department / Branch *</label>
+                <div className="input-with-icon">
+                  <Layers size={17} className="input-icon" />
+                  <input
+                    type="text"
+                    name="branch"
+                    placeholder="e.g. Computer Science"
+                    value={formData.branch}
+                    onChange={handleChange}
+                  />
+                </div>
+                {validationErrors.branch && (
+                  <span className="field-error-text">{validationErrors.branch}</span>
+                )}
+              </div>
             </div>
 
-            <div style={{ marginTop: '24px' }}>
+            <div style={{ marginTop: '22px' }}>
               <button
                 type="submit"
                 className="btn-primary"
                 disabled={loading}
-                style={{ width: '100%', padding: '14px', fontSize: '15px' }}
+                style={{ width: '100%', padding: '12px', fontSize: '15px' }}
               >
                 {loading ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm" />
-                    Creating Account...
-                  </>
+                  <>Creating Account...</>
                 ) : (
                   <>
-                    Complete Registration <ArrowRight size={18} />
+                    Complete Registration <ArrowRight size={17} />
                   </>
                 )}
               </button>
@@ -448,7 +447,7 @@ function Register({ setPage, onRegisterSuccess }) {
                 className="auth-link-inline"
                 onClick={() => setPage('login')}
               >
-                Sign In here →
+                Sign In here
               </button>
             </p>
           </div>
