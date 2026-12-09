@@ -1,0 +1,40 @@
+# Environment secrets (exclude all real .env files; preserve .env.example templates)
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Build artifacts & dependencies
+node_modules/
+**/node_modules/
+java-backend/target/
+**/target/
+frontend/dist/
+frontend/dist-ssr/
+*.jar
+*.war
+*.jar.original
+
+# Obsolete legacy Node.js backend (active backend is java-backend/)
+backend/
+
+# Unrelated embedded repositories
+magical-love/
+
+# Accidental stray lockfiles outside frontend/
+/package-lock.json
+java-backend/package-lock.json
+
+# IDE & editor files
+.vscode/
+.idea/
+*.iml
+*.suo
+*.sw?
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

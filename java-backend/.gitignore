@@ -1,0 +1,9 @@
+# Local environment secrets (never commit .env)
+.env
+.env.local
+*.env.local
+
+# Maven build output
+target/
+*.jar.original
+*.log
