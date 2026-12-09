@@ -4,6 +4,7 @@ import com.studentportal.security.JwtAccessDeniedHandler;
 import com.studentportal.security.JwtAuthenticationEntryPoint;
 import com.studentportal.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,6 +34,9 @@ public class SecurityConfig {
     private final JwtAccessDeniedHandler accessDeniedHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    @Value("${app.cors.allowed-origins:" + CorsConfig.DEFAULT_ALLOWED_ORIGINS + "}")
+    private String allowedOriginsRaw;
+
     @Autowired
     public SecurityConfig(
             JwtAuthenticationEntryPoint authenticationEntryPoint,
@@ -56,11 +60,12 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"));
+        configuration.setAllowedOrigins(CorsConfig.parseAllowedOrigins(allowedOriginsRaw));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
         configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -84,8 +89,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // Public learning resources and academic catalogs (read-only)
+                        // Public learning resources (read-only) and academic catalogs; resource mutations restricted to ROLE_ADMIN
                         .requestMatchers(HttpMethod.GET, "/api/resources", "/api/resources/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/resources", "/api/resources/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/resources", "/api/resources/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/resources", "/api/resources/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/resources", "/api/resources/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/courses", "/api/courses/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/careers").permitAll()
                         // Administrator endpoints strictly restricted to ROLE_ADMIN

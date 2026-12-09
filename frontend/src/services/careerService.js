@@ -1,12 +1,8 @@
 // Frontend API Service for Career Guidance & Quiz Persistence (Java Spring Boot + MySQL)
-// Base URL: http://localhost:8080/api/careers
-
 import { getAuthHeaders, handleUnauthorizedSession } from './authService';
+import { buildApiUrl, getBackendConnectionErrorMessage } from './apiConfig';
 
-const BASE_URL =
-  typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? `http://${window.location.hostname}:8080/api/careers`
-    : 'http://localhost:8080/api/careers';
+const BASE_URL = buildApiUrl('/careers');
 
 function createHeaders(extra = {}) {
   return {
@@ -45,7 +41,7 @@ async function handleResponse(response) {
 
 function handleNetworkError(err) {
   if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
-    throw new Error('Unable to connect to Java backend at port 8080. Please ensure Spring Boot is running.');
+    throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
 }

@@ -1,12 +1,8 @@
 // Frontend API Service for Learning Resources (Java Spring Boot + MySQL)
-// Base URL: http://localhost:8080/api/resources
+import { getAuthHeaders, handleUnauthorizedSession } from './authService';
+import { buildApiUrl, getBackendConnectionErrorMessage } from './apiConfig';
 
-import { getAuthHeaders } from './authService';
-
-const BASE_URL =
-  typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? `http://${window.location.hostname}:8080/api/resources`
-    : 'http://localhost:8080/api/resources';
+const BASE_URL = buildApiUrl('/resources');
 
 async function handleResponse(response) {
   if (response.ok) {
@@ -29,9 +25,10 @@ async function handleResponse(response) {
   }
 
   if (response.status === 401) {
+    handleUnauthorizedSession();
     throw new Error('Please sign in to create, edit, or delete learning resources.');
   } else if (response.status === 403) {
-    throw new Error(errorMessage || 'Access denied: You do not have permission to modify this resource.');
+    throw new Error(errorMessage || 'Access denied: Administrator privileges are required to modify learning resources.');
   } else if (response.status === 400) {
     throw new Error(errorMessage || 'Please provide valid resource title, category, URL, and description.');
   } else if (response.status === 404) {
@@ -42,7 +39,7 @@ async function handleResponse(response) {
 
 function handleNetworkError(err) {
   if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
-    throw new Error('Unable to connect to Java backend at port 8080. Please ensure Spring Boot is running.');
+    throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
 }

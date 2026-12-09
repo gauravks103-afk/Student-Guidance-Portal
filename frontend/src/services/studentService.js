@@ -1,12 +1,8 @@
-// Frontend Service connecting React to Java Spring Boot REST API
-// Backend API Base URL: http://localhost:8080/api/students
-
+// Frontend Service connecting React to Java Spring Boot Student REST API
 import { getAuthHeaders, handleUnauthorizedSession } from './authService';
+import { buildApiUrl, getBackendConnectionErrorMessage } from './apiConfig';
 
-const API_BASE_URL =
-  typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? `http://${window.location.hostname}:8080/api/students`
-    : 'http://localhost:8080/api/students';
+const API_BASE_URL = buildApiUrl('/students');
 
 function createHeaders(extra = {}) {
   return {
@@ -62,9 +58,7 @@ async function handleResponse(response) {
  */
 function handleNetworkError(err) {
   if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
-    throw new Error(
-      'Unable to connect to the Java Spring Boot backend at http://localhost:8080. Please ensure MySQL and Spring Boot are running.'
-    );
+    throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
 }

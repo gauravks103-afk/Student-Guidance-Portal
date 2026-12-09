@@ -1,10 +1,7 @@
 // Authentication Service connecting React to Java Spring Boot Auth REST API
-// Backend Base URL: http://localhost:8080/api/auth
+import { buildApiUrl, getBackendConnectionErrorMessage } from './apiConfig';
 
-const AUTH_BASE_URL =
-  typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? `http://${window.location.hostname}:8080/api/auth`
-    : 'http://localhost:8080/api/auth';
+const AUTH_BASE_URL = buildApiUrl('/auth');
 
 const AUTH_STORAGE_KEY = 'student_portal_auth_user';
 const AUTH_TOKEN_KEY = 'student_portal_auth_token';
@@ -36,7 +33,7 @@ async function handleAuthResponse(response) {
 
 function handleNetworkError(err) {
   if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
-    throw new Error('Unable to connect to Java backend at port 8080. Please ensure Spring Boot is running.');
+    throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
 }

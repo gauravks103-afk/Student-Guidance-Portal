@@ -2,6 +2,7 @@ package com.studentportal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.studentportal.config.CorsConfig;
 import com.studentportal.entity.Student;
 import com.studentportal.entity.StudentProfile;
 import com.studentportal.repository.StudentRepository;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -182,31 +184,48 @@ public class PortalApiSecurityAndDatabaseTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", not(empty())));
 
-        // 7. Resource CRUD (create, update, delete) requires authentication
+        // 7. Resource reads are public; resource mutations require ROLE_ADMIN
+        MvcResult publicResourcesRes = mockMvc.perform(get("/api/resources"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode publicResources = objectMapper.readTree(publicResourcesRes.getResponse().getContentAsString());
+        assertTrue(publicResources.isArray());
+
+        long targetResourceId = publicResources.size() > 0 ? publicResources.get(0).get("id").asLong() : 1L;
+        if (publicResources.size() > 0) {
+            mockMvc.perform(get("/api/resources/" + targetResourceId)
+                            .header("Authorization", "Bearer " + studentToken))
+                    .andExpect(status().isOk());
+        }
+
         mockMvc.perform(post("/api/resources")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Unauth\",\"description\":\"Blocked\",\"category\":\"Database\",\"url\":\"https://example.com\"}"))
                 .andExpect(status().isUnauthorized());
 
-        MvcResult resAdd = mockMvc.perform(post("/api/resources")
+        mockMvc.perform(put("/api/resources/" + targetResourceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Unauth\",\"description\":\"Blocked\",\"category\":\"Database\",\"url\":\"https://example.com\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(delete("/api/resources/" + targetResourceId))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/resources")
                         .header("Authorization", "Bearer " + studentToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Spring Data JPA Docs\",\"description\":\"Official JPA reference\",\"category\":\"Database\",\"url\":\"https://spring.io/projects/spring-data-jpa\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.category").value("Database"))
-                .andReturn();
-        long resourceId = objectMapper.readTree(resAdd.getResponse().getContentAsString()).get("id").asLong();
+                        .content("{\"title\":\"Student Attempt\",\"description\":\"Should be forbidden\",\"category\":\"Database\",\"url\":\"https://example.com\"}"))
+                .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/api/resources/" + resourceId)
+        mockMvc.perform(put("/api/resources/" + targetResourceId)
                         .header("Authorization", "Bearer " + studentToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Spring Data JPA Docs Updated\",\"description\":\"Official JPA guide\",\"category\":\"Database\",\"url\":\"https://spring.io/projects/spring-data-jpa\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Spring Data JPA Docs Updated"));
+                        .content("{\"title\":\"Student Edit\",\"description\":\"Should be forbidden\",\"category\":\"Database\",\"url\":\"https://example.com\"}"))
+                .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/resources/" + resourceId)
+        mockMvc.perform(delete("/api/resources/" + targetResourceId)
                         .header("Authorization", "Bearer " + studentToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
 
         // 7. Student role strictly blocked from Admin endpoints & another student's skills
         mockMvc.perform(get("/api/admin/dashboard/stats")
@@ -263,5 +282,62 @@ public class PortalApiSecurityAndDatabaseTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].passwordHash").doesNotExist());
+
+        // 11. Admin resource CRUD succeeds while students stay blocked from mutating created resources
+        MvcResult adminResCreate = mockMvc.perform(post("/api/resources")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Spring Data JPA Docs\",\"description\":\"Official JPA reference\",\"category\":\"Database\",\"url\":\"https://spring.io/projects/spring-data-jpa\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.category").value("Database"))
+                .andReturn();
+        long adminCreatedResourceId = objectMapper.readTree(adminResCreate.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(put("/api/resources/" + adminCreatedResourceId)
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Unauthorized Student Edit\",\"description\":\"Should be forbidden\",\"category\":\"Database\",\"url\":\"https://spring.io/projects/spring-data-jpa\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/resources/" + adminCreatedResourceId)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/resources/" + adminCreatedResourceId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Spring Data JPA Docs Updated\",\"description\":\"Official JPA guide\",\"category\":\"Database\",\"url\":\"https://spring.io/projects/spring-data-jpa\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Spring Data JPA Docs Updated"));
+
+        mockMvc.perform(delete("/api/resources/" + adminCreatedResourceId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("CORS parser strips wildcards/trailing slashes and preflight allows local frontend origin")
+    void testCorsConfigurationAndPreflight() throws Exception {
+        List<String> parsed = CorsConfig.parseAllowedOrigins(
+                "https://portal.vercel.app/, * , http://localhost:5173 , https://portal.vercel.app"
+        );
+        assertEquals(List.of("https://portal.vercel.app", "http://localhost:5173"), parsed);
+        assertFalse(parsed.contains("*"));
+        assertEquals(
+                List.of("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"),
+                CorsConfig.parseAllowedOrigins(" * ")
+        );
+
+        mockMvc.perform(options("/api/resources")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        mockMvc.perform(options("/api/resources")
+                        .header("Origin", "https://malicious-site.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden());
     }
 }

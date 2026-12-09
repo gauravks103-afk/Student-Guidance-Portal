@@ -1133,6 +1133,7 @@ function App() {
       {page === 'resources' && (
         <Resources
           setPage={navigateTo}
+          isAdmin={isAdmin}
         />
       )}
 

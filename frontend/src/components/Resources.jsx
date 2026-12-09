@@ -17,6 +17,7 @@ import {
   updateResource,
   deleteResource,
 } from '../services/resourceService';
+import { getCurrentStudent } from '../services/authService';
 
 const CATEGORIES = [
   'All',
@@ -37,7 +38,8 @@ const EMPTY_RESOURCE_FORM = {
   url: '',
 };
 
-function Resources({ setPage }) {
+function Resources({ setPage, isAdmin = false }) {
+  const canManageResources = Boolean(isAdmin || getCurrentStudent()?.role === 'ROLE_ADMIN');
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('All');
@@ -161,18 +163,20 @@ function Resources({ setPage }) {
           <button className="back-btn" onClick={() => setPage('home')}>
             <ArrowLeft size={16} /> Back to Home
           </button>
-          <button className="back-btn" onClick={() => setPage('dashboard')}>
+          <button className="back-btn" onClick={() => setPage(canManageResources ? 'admin-dashboard' : 'dashboard')}>
             📊 Dashboard
           </button>
         </div>
 
-        <button
-          className="btn-primary"
-          onClick={handleOpenAddModal}
-          style={{ padding: '8px 18px', fontSize: '13.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Plus size={16} /> Contribute Resource
-        </button>
+        {canManageResources && (
+          <button
+            className="btn-primary"
+            onClick={handleOpenAddModal}
+            style={{ padding: '8px 18px', fontSize: '13.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Plus size={16} /> Contribute Resource
+          </button>
+        )}
       </div>
 
       {/* Main Heading */}
@@ -294,24 +298,26 @@ function Resources({ setPage }) {
                   <span style={{ fontSize: '11px', color: '#60a5fa', background: 'rgba(59, 130, 246, 0.12)', padding: '2px 8px', borderRadius: '10px', fontWeight: 600 }}>
                     {res.category || 'General'}
                   </span>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditModal(res)}
-                      style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
-                      title="Edit resource"
-                    >
-                      <Edit2 size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(res)}
-                      style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
-                      title="Delete resource"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+                  {canManageResources && (
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(res)}
+                        style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                        title="Edit resource"
+                      >
+                        <Edit2 size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(res)}
+                        style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                        title="Delete resource"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <h3 style={{ fontSize: '17px', color: '#f8fafc', fontWeight: 700, margin: '0 0 8px 0' }}>
@@ -347,8 +353,8 @@ function Resources({ setPage }) {
         </div>
       )}
 
-      {/* Add / Edit Modal */}
-      {isModalOpen && (
+      {/* Add / Edit Modal (Admin only) */}
+      {canManageResources && isModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
           <div style={{ background: '#0b1329', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', maxWidth: '520px', width: '100%', padding: '28px', boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
@@ -438,8 +444,8 @@ function Resources({ setPage }) {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
+      {/* Delete Confirmation Modal (Admin only) */}
+      {canManageResources && deleteTarget && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(3, 7, 18, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
           <div style={{ background: '#0b1329', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '16px', maxWidth: '440px', width: '100%', padding: '24px' }}>
             <h3 style={{ fontSize: '18px', color: '#f8fafc', margin: '0 0 10px 0' }}>Confirm Deletion</h3>

@@ -242,7 +242,7 @@ function StudentManagement({ setPage }) {
       <div className="career-heading" style={{ margin: '25px 0' }}>
         <h1>Student Directory & Records 👥</h1>
         <p>
-          Live MySQL database integration powered by <strong>Java Spring Boot REST API</strong> (`http://localhost:8080/api/students`).
+          Live MySQL database integration powered by <strong>Java Spring Boot REST API</strong>.
         </p>
       </div>
 
@@ -276,7 +276,7 @@ function StudentManagement({ setPage }) {
         <div className="empty-state-card">
           <div className="loading-spinner"></div>
           <h3 style={{ color: '#102b50', marginTop: '15px' }}>Loading records from MySQL...</h3>
-          <p style={{ color: '#718096', fontSize: '14px' }}>Connecting to Java Spring Boot REST Controller at port 8080</p>
+          <p style={{ color: '#718096', fontSize: '14px' }}>Connecting to Java Spring Boot REST Controller</p>
         </div>
       )}
 

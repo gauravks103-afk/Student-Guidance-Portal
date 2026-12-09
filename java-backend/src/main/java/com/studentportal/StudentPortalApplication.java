@@ -14,7 +14,6 @@ public class StudentPortalApplication {
         SpringApplication.run(StudentPortalApplication.class, args);
         System.out.println("=================================================");
         System.out.println("Student Portal Spring Boot Backend is running!");
-        System.out.println("Port: 8080");
         System.out.println("Database: MySQL (student_guidance)");
         System.out.println("=================================================");
     }
