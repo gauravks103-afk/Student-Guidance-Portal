@@ -2,14 +2,20 @@ import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 
 export function PageHeader({
   eyebrow,
-  eyebrowTone = 'blue',
+  eyebrowTone = 'sage',
   eyebrowIcon: EyebrowIcon,
   title,
   description,
   actions,
 }) {
   const toneClass =
-    eyebrowTone === 'sage' ? 'sage' : eyebrowTone === 'amber' ? 'amber' : '';
+    eyebrowTone === 'olive'
+      ? 'olive'
+      : eyebrowTone === 'cream' || eyebrowTone === 'amber'
+        ? 'amber'
+        : eyebrowTone === 'forest'
+          ? 'forest'
+          : 'sage';
 
   return (
     <div className="dashboard-header">

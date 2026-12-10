@@ -235,7 +235,7 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
         title="Career Guidance & Roadmaps"
         description="Explore rule-based career recommendations matched to your verified skills, academic branch, and technical interests."
         actions={
-          <button type="button" className="btn-primary btn-sm" onClick={() => setPage('ai-career')}>
+          <button type="button" className="feature-btn-quiz btn-sm" onClick={() => setPage('ai-career')}>
             <Sparkles size={15} /> Take Career Quiz
           </button>
         }
@@ -386,7 +386,7 @@ function CareerGuidance({ profile, studentSkills, onSaveCareerGoal, setPage }) {
               <button
                 type="button"
                 onClick={() => handleSelectGoal(track.title)}
-                className={isCurrentGoal ? 'btn-secondary' : 'btn-primary'}
+                className={isCurrentGoal ? 'btn-secondary' : 'feature-btn-career'}
                 style={{ width: '100%' }}
               >
                 {isCurrentGoal ? (

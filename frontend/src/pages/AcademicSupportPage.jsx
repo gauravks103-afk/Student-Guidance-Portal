@@ -8,12 +8,12 @@ function AcademicSupportPage() {
     <section className="career-section page-fade-in">
       <PageHeader
         eyebrow="Study Support"
-        eyebrowTone="amber"
+        eyebrowTone="forest"
         eyebrowIcon={GraduationCap}
         title="Academic Guidance & Study Support"
         description="Practical methods for coursework mastery, semester exams, time planning, and academic research."
         actions={
-          <Link to={ROUTES.DASHBOARD} className="btn btn-secondary btn-sm">
+          <Link to={ROUTES.DASHBOARD} className="btn feature-btn-academic btn-sm">
             <ArrowLeft size={15} /> Back to Dashboard
           </Link>
         }
@@ -21,7 +21,7 @@ function AcademicSupportPage() {
 
       <div className="profile-details-grid">
         <div className="academic-card interactive">
-          <div className="icon-box blue" style={{ marginBottom: '12px' }}>
+          <div className="icon-box forest" style={{ marginBottom: '12px' }}>
             <BookOpen size={20} />
           </div>
           <h2 style={{ fontSize: '18px', marginBottom: '8px' }}>Core Subject Mastery</h2>
@@ -49,7 +49,7 @@ function AcademicSupportPage() {
         </div>
 
         <div className="academic-card interactive">
-          <div className="icon-box yellow" style={{ marginBottom: '12px' }}>
+          <div className="icon-box cream" style={{ marginBottom: '12px' }}>
             <Clock size={20} />
           </div>
           <h2 style={{ fontSize: '18px', marginBottom: '8px' }}>Time Management</h2>
@@ -63,7 +63,7 @@ function AcademicSupportPage() {
         </div>
 
         <div className="academic-card interactive">
-          <div className="icon-box blue" style={{ marginBottom: '12px' }}>
+          <div className="icon-box olive" style={{ marginBottom: '12px' }}>
             <Microscope size={20} />
           </div>
           <h2 style={{ fontSize: '18px', marginBottom: '8px' }}>Projects &amp; Research</h2>

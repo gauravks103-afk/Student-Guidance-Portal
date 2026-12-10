@@ -137,7 +137,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                   <div className="auth-feature-icon"><CheckCircle2 size={16} /></div>
                   <div className="auth-feature-text">
                     <h4>Protected Student Access</h4>
-                    <p>Verified JWT session security with role-based student and advisor views.</p>
+                    <p>Verified session security with role-based student and advisor views.</p>
                   </div>
                 </div>
                 <div className="auth-feature-item">
@@ -151,7 +151,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                   <div className="auth-feature-icon"><CheckCircle2 size={16} /></div>
                   <div className="auth-feature-text">
                     <h4>Live Curriculum Progress</h4>
-                    <p>Track semester goals and technical competencies stored safely in MySQL.</p>
+                    <p>Track semester goals and technical competencies stored safely in your profile.</p>
                   </div>
                 </div>
               </div>
@@ -164,7 +164,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
               <span>Account Security Guarantee</span>
             </div>
             <p>
-              Passwords are protected with BCrypt hashing and authenticated sessions expire safely in 24 hours.
+              Passwords are encrypted securely and authenticated sessions remain active for 24 hours.
             </p>
           </div>
         </div>
@@ -234,6 +234,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                     className="password-toggle-btn"
                     onClick={() => setShowPassword(prev => !prev)}
                     title={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>

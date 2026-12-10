@@ -13,6 +13,8 @@ import {
   Menu,
   X,
   Home,
+  Sparkles,
+  LifeBuoy,
 } from 'lucide-react';
 import { ROUTES } from '../routes/routeConfig';
 import { AlertBanner } from './ui/PortalUI';
@@ -26,17 +28,19 @@ function getInitials(name) {
 }
 
 const STUDENT_NAV_ITEMS = [
-  { to: ROUTES.DASHBOARD, label: 'Student Dashboard', shortLabel: 'Dash', icon: Layers, end: true },
-  { to: ROUTES.PROFILE, label: 'My Profile', shortLabel: 'Profile', icon: User },
-  { to: ROUTES.CAREER, label: 'Career Guidance', shortLabel: 'Career', icon: Compass },
-  { to: ROUTES.SKILLS, label: 'My Skills', shortLabel: 'Skills', icon: Code2 },
-  { to: ROUTES.RESOURCES, label: 'Learning Resources', shortLabel: 'Library', icon: BookOpen },
+  { to: ROUTES.DASHBOARD, label: 'Student Dashboard', shortLabel: 'Dash', icon: Layers, end: true, mobilePrimary: true },
+  { to: ROUTES.PROFILE, label: 'My Profile', shortLabel: 'Profile', icon: User, mobilePrimary: false },
+  { to: ROUTES.SKILLS, label: 'My Skills', shortLabel: 'Skills', icon: Code2, mobilePrimary: true },
+  { to: ROUTES.CAREER, label: 'Career Guidance', shortLabel: 'Career', icon: Compass, end: true, mobilePrimary: true },
+  { to: ROUTES.CAREER_QUIZ, label: 'Career Quiz', shortLabel: 'Quiz', icon: Sparkles, mobilePrimary: false },
+  { to: ROUTES.RESOURCES, label: 'Learning Resources', shortLabel: 'Library', icon: BookOpen, mobilePrimary: true },
+  { to: ROUTES.ACADEMIC, label: 'Academic Support', shortLabel: 'Support', icon: LifeBuoy, mobilePrimary: false },
 ];
 
 const ADMIN_NAV_ITEMS = [
-  { to: ROUTES.ADMIN_DASHBOARD, label: 'Admin Dashboard', shortLabel: 'Dash', icon: ShieldCheck, end: true },
-  { to: ROUTES.ADMIN_STUDENTS, label: 'Manage Students', shortLabel: 'Students', icon: Users },
-  { to: ROUTES.RESOURCES, label: 'Learning Resources', shortLabel: 'Library', icon: BookOpen },
+  { to: ROUTES.ADMIN_DASHBOARD, label: 'Admin Dashboard', shortLabel: 'Dash', icon: ShieldCheck, end: true, mobilePrimary: true },
+  { to: ROUTES.ADMIN_STUDENTS, label: 'Manage Students', shortLabel: 'Students', icon: Users, mobilePrimary: true },
+  { to: ROUTES.RESOURCES, label: 'Learning Resources', shortLabel: 'Library', icon: BookOpen, mobilePrimary: true },
 ];
 
 function WorkspaceLayout({ isAdmin, userName, onLogout }) {
@@ -205,31 +209,32 @@ function WorkspaceLayout({ isAdmin, userName, onLogout }) {
 
         {/* Mobile Bottom Navigation Bar */}
         <nav className="mobile-bottom-nav" aria-label="Mobile Quick Navigation">
-          {navItems.map(item => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={Boolean(item.end)}
-                onClick={closeSidebar}
-                className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
-              >
-                <Icon size={18} />
-                <span>{item.shortLabel}</span>
-              </NavLink>
-            );
-          })}
-          {isAdmin && (
-            <button
-              type="button"
-              className="mobile-bottom-item"
-              onClick={() => setSidebarOpen(true)}
-            >
-              <Menu size={18} />
-              <span>Menu</span>
-            </button>
-          )}
+          {navItems
+            .filter(item => item.mobilePrimary)
+            .map(item => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={Boolean(item.end)}
+                  onClick={closeSidebar}
+                  className={({ isActive }) => `mobile-bottom-item ${isActive ? 'active' : ''}`}
+                >
+                  <Icon size={18} />
+                  <span>{item.shortLabel}</span>
+                </NavLink>
+              );
+            })}
+          <button
+            type="button"
+            className="mobile-bottom-item"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open full portal menu"
+          >
+            <Menu size={18} />
+            <span>Menu</span>
+          </button>
         </nav>
       </div>
     </div>

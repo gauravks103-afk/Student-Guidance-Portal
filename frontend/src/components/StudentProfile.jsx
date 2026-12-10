@@ -140,7 +140,7 @@ function StudentProfile({ profile, onSaveProfile, setPage }) {
           </div>
 
           {!isEditing ? (
-            <button type="button" className="btn-secondary btn-sm" onClick={handleStartEditing}>
+            <button type="button" className="feature-btn-profile btn-sm" onClick={handleStartEditing}>
               <Edit3 size={15} /> Edit Profile
             </button>
           ) : (

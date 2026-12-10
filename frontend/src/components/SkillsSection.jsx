@@ -28,10 +28,10 @@ const POPULAR_SKILLS = [
 ];
 
 const PROFICIENCY_LEVELS = [
-  { level: 'Beginner', percent: 25, color: '#7A9AB8' },
-  { level: 'Intermediate', percent: 50, color: '#547DA5' },
-  { level: 'Advanced', percent: 75, color: '#D3AE50' },
-  { level: 'Expert', percent: 100, color: '#6E957A' },
+  { level: 'Beginner', percent: 25, color: '#A8BEA0' },
+  { level: 'Intermediate', percent: 50, color: '#667D60' },
+  { level: 'Advanced', percent: 75, color: '#3E6647' },
+  { level: 'Expert', percent: 100, color: '#35483A' },
 ];
 
 function SkillsSection({ studentId, studentName, setPage, onSkillsUpdated }) {
@@ -239,7 +239,7 @@ function SkillsSection({ studentId, studentName, setPage, onSkillsUpdated }) {
             </select>
           </div>
 
-          <button type="submit" className="btn-primary" disabled={submitting} style={{ height: '42px' }}>
+          <button type="submit" className="feature-btn-skills" disabled={submitting} style={{ height: '42px' }}>
             {submitting ? 'Saving...' : <><Plus size={16} /> Add Skill</>}
           </button>
         </form>

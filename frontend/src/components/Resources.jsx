@@ -262,7 +262,7 @@ function Resources({ isAdmin = false }) {
                 href={res.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-secondary btn-sm"
+                className="btn feature-btn-resources btn-sm"
                 style={{ width: '100%' }}
               >
                 Visit Learning Portal <ExternalLink size={14} />

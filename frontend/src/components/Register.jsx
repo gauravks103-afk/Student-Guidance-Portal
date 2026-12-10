@@ -38,7 +38,7 @@ function Register({ setPage, onRegisterSuccess }) {
   // Dynamic Password Strength Meter
   const passwordStrength = useMemo(() => {
     const pwd = formData.password;
-    if (!pwd) return { score: 0, label: 'Not entered', color: '#748078' };
+    if (!pwd) return { score: 0, label: 'Not entered', color: '#777F75' };
     let score = 0;
     if (pwd.length >= 6) score += 1;
     if (pwd.length >= 8) score += 1;
@@ -46,10 +46,10 @@ function Register({ setPage, onRegisterSuccess }) {
     if (/[0-9]/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: 1, label: 'Weak', color: '#C5534B' };
-    if (score <= 3) return { score: 2, label: 'Fair', color: '#B38820' };
-    if (score === 4) return { score: 3, label: 'Good', color: '#547DA5' };
-    return { score: 4, label: 'Strong', color: '#466651' };
+    if (score <= 1) return { score: 1, label: 'Weak', color: '#B84A42' };
+    if (score <= 3) return { score: 2, label: 'Fair', color: '#A8893A' };
+    if (score === 4) return { score: 3, label: 'Good', color: '#667D60' };
+    return { score: 4, label: 'Strong', color: '#35483A' };
   }, [formData.password]);
 
   function handleChange(e) {
@@ -176,7 +176,7 @@ function Register({ setPage, onRegisterSuccess }) {
                   </div>
                   <div className="auth-feature-text">
                     <h4>Secure Credentials</h4>
-                    <p>Protected with BCrypt password hashing and JWT session authorization.</p>
+                    <p>Protected with encrypted password security and verified session authorization.</p>
                   </div>
                 </div>
 

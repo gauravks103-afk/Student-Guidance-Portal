@@ -183,8 +183,8 @@ function AdminStudents({ adminName }) {
 
       {/* Search and Filter Controls */}
       <div className="toolbar-card">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
-          <div className="form-group" style={{ flex: '1 1 240px' }}>
+        <div className="admin-filters-grid">
+          <div className="form-group admin-search-group">
             <label>Search by Name or Email</label>
             <div className="input-with-icon">
               <Search size={16} className="input-icon" />
@@ -197,7 +197,7 @@ function AdminStudents({ adminName }) {
             </div>
           </div>
 
-          <div className="form-group" style={{ minWidth: '170px', flex: '0 1 200px' }}>
+          <div className="form-group">
             <label>Filter by Course</label>
             <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)}>
               {courseOptions.map(c => (
@@ -206,7 +206,7 @@ function AdminStudents({ adminName }) {
             </select>
           </div>
 
-          <div className="form-group" style={{ minWidth: '180px', flex: '0 1 220px' }}>
+          <div className="form-group">
             <label>Filter by Branch</label>
             <select value={branchFilter} onChange={e => setBranchFilter(e.target.value)}>
               {branchOptions.map(b => (

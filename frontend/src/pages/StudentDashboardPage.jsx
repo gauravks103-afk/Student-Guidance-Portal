@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Edit3,
   Sparkles,
+  LifeBuoy,
 } from 'lucide-react';
 import { ROUTES } from '../routes/routeConfig';
 import { PageHeader, StatCard } from '../components/ui/PortalUI';
@@ -53,34 +54,60 @@ function StudentDashboardPage({ profile, studentSkills, topCareerMatch, studentN
     return [];
   }, [studentSkills, profile.skills]);
 
-  const quickLinks = [
+  const featureCards = [
     {
       to: ROUTES.PROFILE,
       title: 'My Profile',
-      desc: 'Review or update personal credentials, GPA, and goals',
+      desc: 'Review or update personal credentials, college, GPA, and goals.',
       icon: User,
-      tone: 'blue',
-    },
-    {
-      to: ROUTES.CAREER,
-      title: 'Career Guidance',
-      desc: 'Explore skill-matched career tracks and roadmaps',
-      icon: Compass,
-      tone: 'sage',
-    },
-    {
-      to: ROUTES.RESOURCES,
-      title: 'Learning Resources',
-      desc: 'Browse curated tutorials and study documentation',
-      icon: BookOpen,
-      tone: 'yellow',
+      toneClass: 'tone-profile',
+      shadeLabel: 'Soft Green',
+      cta: 'Open Profile',
     },
     {
       to: ROUTES.SKILLS,
       title: 'My Skills',
-      desc: 'Add technical competencies and update proficiency',
+      desc: 'Add technical competencies and manage your proficiency portfolio.',
       icon: Code2,
-      tone: 'blue',
+      toneClass: 'tone-skills',
+      shadeLabel: 'Garden Green',
+      cta: 'Manage Skills',
+    },
+    {
+      to: ROUTES.RESOURCES,
+      title: 'Learning Resources',
+      desc: 'Browse curated tutorials, articles, and reference documentation.',
+      icon: BookOpen,
+      toneClass: 'tone-resources',
+      shadeLabel: 'Light Sage',
+      cta: 'Explore Library',
+    },
+    {
+      to: ROUTES.CAREER,
+      title: 'Career Guidance',
+      desc: 'Explore skill-matched career tracks, outlook, and study roadmaps.',
+      icon: Compass,
+      toneClass: 'tone-career',
+      shadeLabel: 'Olive Green',
+      cta: 'View Roadmaps',
+    },
+    {
+      to: ROUTES.CAREER_QUIZ,
+      title: 'Career Quiz',
+      desc: 'Take the 5-step assessment to discover your top career fit.',
+      icon: Sparkles,
+      toneClass: 'tone-quiz',
+      shadeLabel: 'Warm Cream',
+      cta: 'Start Career Quiz',
+    },
+    {
+      to: ROUTES.ACADEMIC,
+      title: 'Academic Support',
+      desc: 'Structured study strategies for exams, labs, and capstone research.',
+      icon: LifeBuoy,
+      toneClass: 'tone-academic',
+      shadeLabel: 'Forest Green',
+      cta: 'Study Support',
     },
   ];
 
@@ -175,8 +202,9 @@ function StudentDashboardPage({ profile, studentSkills, topCareerMatch, studentN
               <h3>
                 <Code2 size={17} color="var(--primary)" /> Skills Overview
               </h3>
-              <Link to={ROUTES.SKILLS} className="btn-link-inline" style={{ textDecoration: 'none' }}>
-                Manage All <ArrowRight size={13} style={{ verticalAlign: 'middle' }} />
+              <Link to={ROUTES.SKILLS} className="btn btn-sm feature-btn-skills">
+                <span>Manage All</span>
+                <ArrowRight size={13} />
               </Link>
             </div>
 
@@ -205,8 +233,9 @@ function StudentDashboardPage({ profile, studentSkills, topCareerMatch, studentN
               <h3>
                 <Compass size={17} color="var(--secondary-text)" /> Career Guidance Snapshot
               </h3>
-              <Link to={ROUTES.CAREER_QUIZ} className="btn-link-inline" style={{ textDecoration: 'none' }}>
-                Take Quiz <Sparkles size={13} style={{ verticalAlign: 'middle' }} />
+              <Link to={ROUTES.CAREER_QUIZ} className="btn btn-sm feature-btn-quiz">
+                <span>Take Quiz</span>
+                <Sparkles size={13} />
               </Link>
             </div>
 
@@ -227,23 +256,28 @@ function StudentDashboardPage({ profile, studentSkills, topCareerMatch, studentN
         </div>
       </div>
 
-      {/* Quick Links to Dedicated Pages */}
-      <h2 style={{ fontSize: '19px', marginBottom: '14px' }}>Quick Links</h2>
-      <div className="quick-links-grid">
-        {quickLinks.map(item => {
+      {/* 6 Dedicated Portal Feature Cards */}
+      <h2 style={{ fontSize: '19px', marginBottom: '14px' }}>Explore Student Modules</h2>
+      <div className="feature-cards-grid">
+        {featureCards.map(item => {
           const Icon = item.icon;
           return (
-            <Link key={item.to} to={item.to} className="quick-link-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
-                <div className={`icon-box ${item.tone}`}>
-                  <Icon size={20} />
+            <Link key={item.to} to={item.to} className={`feature-card ${item.toneClass}`}>
+              <div className="feature-card-top">
+                <div className="feature-card-head">
+                  <div className="feature-icon">
+                    <Icon size={21} />
+                  </div>
+                  <span className="feature-shade-tag">{item.shadeLabel}</span>
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <h3 style={{ fontSize: '16px', marginBottom: '3px' }}>{item.title}</h3>
-                  <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>{item.desc}</p>
-                </div>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
               </div>
-              <ArrowRight size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
+
+              <span className="feature-action-btn">
+                <span>{item.cta}</span>
+                <ArrowRight size={15} />
+              </span>
             </Link>
           );
         })}

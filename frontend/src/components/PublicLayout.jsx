@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { GraduationCap, Home, LogIn, UserPlus, Layers, LogOut, Menu, X, CheckCircle2 } from 'lucide-react';
+import { GraduationCap, Home, LogIn, UserPlus, Layers, LogOut, Menu, X } from 'lucide-react';
 import { ROUTES } from '../routes/routeConfig';
 
 function PublicLayout({ isAuthenticated, isAdmin, onLogout }) {
@@ -35,8 +35,8 @@ function PublicLayout({ isAuthenticated, isAdmin, onLogout }) {
               <GraduationCap size={20} />
             </div>
             <div className="brand-text-group">
-              <span className="brand-title">Student Guidance</span>
-              <span className="brand-subtitle">Academic &amp; Career Portal</span>
+              <span className="brand-title">Student Guidance Portal</span>
+              <span className="brand-subtitle">Academic &amp; Career Guidance</span>
             </div>
           </NavLink>
 
@@ -74,27 +74,16 @@ function PublicLayout({ isAuthenticated, isAdmin, onLogout }) {
               )}
             </nav>
 
-            <div className="nav-auth-group">
-              {!isAuthenticated ? (
-                <>
-                  <button type="button" className="btn-secondary btn-sm" onClick={() => navigate(ROUTES.LOGIN)}>
-                    Sign In
-                  </button>
-                  <button type="button" className="btn-primary btn-sm" onClick={() => navigate(ROUTES.REGISTER)}>
-                    Register
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="btn-primary btn-sm" onClick={handleDashboardClick}>
-                    <Layers size={14} /> Open Dashboard
-                  </button>
-                  <button type="button" className="btn-danger btn-sm" onClick={handleLogoutClick}>
-                    <LogOut size={14} /> Logout
-                  </button>
-                </>
-              )}
-            </div>
+            {isAuthenticated && (
+              <div className="nav-auth-group">
+                <button type="button" className="btn-primary btn-sm" onClick={handleDashboardClick}>
+                  <Layers size={14} /> Open Dashboard
+                </button>
+                <button type="button" className="btn-danger btn-sm" onClick={handleLogoutClick}>
+                  <LogOut size={14} /> Logout
+                </button>
+              </div>
+            )}
           </div>
 
           <button
@@ -159,28 +148,19 @@ function PublicLayout({ isAuthenticated, isAdmin, onLogout }) {
       </main>
 
       <footer className="portal-footer">
-        <div className="portal-footer-inner">
+        <div className="portal-footer-inner portal-footer-minimal">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div className="brand-icon" style={{ width: '32px', height: '32px' }}>
-              <GraduationCap size={17} />
+            <div className="brand-icon" style={{ width: '30px', height: '30px' }}>
+              <GraduationCap size={16} />
             </div>
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '15px', color: 'var(--text-main)' }}>
+            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '14.5px', color: 'var(--text-main)' }}>
               Student Guidance Portal
             </span>
           </div>
 
-          <div className="footer-links">
-            <button type="button" onClick={() => navigate(ROUTES.HOME)}>Home</button>
-            <button type="button" onClick={() => navigate(ROUTES.LOGIN)}>Login</button>
-            <button type="button" onClick={() => navigate(ROUTES.REGISTER)}>Register</button>
-          </div>
-
-          <span className="pill-badge sage">
-            <CheckCircle2 size={13} /> Academic Portal Active
+          <span className="footer-tagline">
+            Academic Planning, Verified Skills &amp; Structured Career Guidance
           </span>
-        </div>
-        <div className="footer-bottom-note">
-          © 2026 Student Guidance &amp; Information Portal. Built with React, Spring Boot &amp; MySQL.
         </div>
       </footer>
     </div>

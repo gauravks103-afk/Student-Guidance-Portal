@@ -11,8 +11,8 @@ import {
 import { getAdminStats } from '../services/adminService';
 import { PageHeader, StatCard, AlertBanner, EmptyState } from './ui/PortalUI';
 
-const COURSE_CHART_COLORS = ['#547DA5', '#8EAE98', '#E9C879', '#6F93B8', '#A2BEAA'];
-const BRANCH_CHART_COLORS = ['#8EAE98', '#547DA5', '#E9C879', '#6C9480', '#7B9DBC'];
+const COURSE_CHART_COLORS = ['#35483A', '#667D60', '#859D7D', '#A8BEA0', '#C5BB93'];
+const BRANCH_CHART_COLORS = ['#667D60', '#35483A', '#A8BEA0', '#516A55', '#B9AE86'];
 
 function AdminDashboard({ setPage, adminName }) {
   const [stats, setStats] = useState(null);
