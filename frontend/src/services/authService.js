@@ -6,36 +6,90 @@ const AUTH_BASE_URL = buildApiUrl('/auth');
 const AUTH_STORAGE_KEY = 'student_portal_auth_user';
 const AUTH_TOKEN_KEY = 'student_portal_auth_token';
 
+export const REQUEST_TIMEOUT_MS = 150000;
+export const COLD_START_HINT_DELAY_MS = 5000;
+
 async function handleAuthResponse(response) {
-  let data = {};
+  let data = null;
+  let parsedJson = false;
   try {
-    data = await response.json();
+    const rawText = await response.text();
+    if (rawText && rawText.trim()) {
+      data = JSON.parse(rawText);
+      parsedJson = true;
+    }
   } catch {
-    // response not JSON
+    // response body was not valid JSON
   }
 
   if (response.ok) {
+    if (!parsedJson || !data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Received an unexpected response from the server. Please try again.');
+    }
     return data;
   }
 
+  const safeData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+
   if (response.status === 409) {
-    throw new Error(data.message || 'An account with this email address already exists. Please login instead.');
+    throw new Error(safeData.message || 'An account with this email address already exists. Please login instead.');
   } else if (response.status === 401) {
-    throw new Error(data.message || 'Invalid email or password. Please verify your credentials.');
+    throw new Error(safeData.message || 'Invalid email or password');
   } else if (response.status === 403) {
-    throw new Error(data.message || 'Access denied: You do not have permission.');
+    throw new Error(safeData.message || 'Access denied: You do not have permission.');
   } else if (response.status === 400) {
-    throw new Error(data.message || 'Please fill in all required fields properly.');
+    throw new Error(safeData.message || 'Please fill in all required fields properly.');
+  } else if (response.status >= 500) {
+    throw new Error(safeData.message || 'The server encountered an error. Please try again later.');
   }
 
-  throw new Error(data.message || `Authentication failed with status ${response.status}`);
+  throw new Error(safeData.message || `Authentication failed with status ${response.status}`);
 }
 
 function handleNetworkError(err) {
-  if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
+  if (err && err.name === 'AbortError') {
+    throw new Error('The request timed out while waiting for the server. If the server was waking up, please wait a moment and try again.');
+  }
+  if (
+    err &&
+    err.name === 'TypeError' &&
+    typeof err.message === 'string' &&
+    /fetch|load failed|networkerror|network request failed/i.test(err.message)
+  ) {
     throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
+}
+
+async function fetchWithTimeout(url, fetchOptions, requestOptions = {}) {
+  const timeoutMs =
+    typeof requestOptions.timeoutMs === 'number' && requestOptions.timeoutMs > 0
+      ? requestOptions.timeoutMs
+      : REQUEST_TIMEOUT_MS;
+  const onSlowRequest = requestOptions.onSlowRequest;
+
+  const controller = new AbortController();
+  const slowTimer =
+    typeof onSlowRequest === 'function'
+      ? setTimeout(() => {
+          onSlowRequest();
+        }, COLD_START_HINT_DELAY_MS)
+      : null;
+  const timeoutTimer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...fetchOptions,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutTimer);
+    if (slowTimer !== null) {
+      clearTimeout(slowTimer);
+    }
+  }
 }
 
 export const AUTH_EXPIRED_EVENT = 'portal:auth-expired';
@@ -44,16 +98,20 @@ export const AUTH_EXPIRED_EVENT = 'portal:auth-expired';
  * Register a new student via Java Spring Boot (POST /api/auth/register).
  * Session tokens are issued upon explicit sign-in on the Login page.
  */
-export async function registerStudent(registrationData) {
+export async function registerStudent(registrationData, options = {}) {
   try {
-    const response = await fetch(`${AUTH_BASE_URL}/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
+    const response = await fetchWithTimeout(
+      `${AUTH_BASE_URL}/register`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(registrationData),
       },
-      body: JSON.stringify(registrationData),
-    });
+      options
+    );
     return await handleAuthResponse(response);
   } catch (err) {
     handleNetworkError(err);
@@ -64,16 +122,20 @@ export async function registerStudent(registrationData) {
  * Login student via Java Spring Boot (POST /api/auth/login)
  * Receives and stores JWT token upon successful authentication
  */
-export async function loginStudent(credentials) {
+export async function loginStudent(credentials, options = {}) {
   try {
-    const response = await fetch(`${AUTH_BASE_URL}/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
+    const response = await fetchWithTimeout(
+      `${AUTH_BASE_URL}/login`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(credentials),
       },
-      body: JSON.stringify(credentials),
-    });
+      options
+    );
     const result = await handleAuthResponse(response);
     if (result && result.student && result.token) {
       saveAuthSession(result.student, result.token);

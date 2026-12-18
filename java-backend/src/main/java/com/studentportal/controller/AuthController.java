@@ -4,8 +4,11 @@ import com.studentportal.dto.AuthResponse;
 import com.studentportal.dto.GoogleLoginRequest;
 import com.studentportal.dto.LoginRequest;
 import com.studentportal.dto.RegisterRequest;
+import com.studentportal.exception.DuplicateEmailException;
 import com.studentportal.service.AuthService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
 
@@ -37,10 +42,14 @@ public class AuthController {
                     result.getToken()
             );
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (IllegalArgumentException e) {
+        } catch (DuplicateEmailException e) {
             Map<String, String> error = new HashMap<>();
             error.put("message", e.getMessage());
             return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
     }
 
@@ -84,8 +93,9 @@ public class AuthController {
             error.put("message", e.getMessage());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         } catch (Exception e) {
+            logger.error("Google authentication failed unexpectedly", e);
             Map<String, String> error = new HashMap<>();
-            error.put("message", "Google authentication failed: " + e.getMessage());
+            error.put("message", "Google authentication failed. Please try again later.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }

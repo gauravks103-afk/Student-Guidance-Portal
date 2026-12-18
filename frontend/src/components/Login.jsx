@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { loginStudent } from '../services/authService';
 import {
@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { AlertBanner } from './ui/PortalUI';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function getRememberedEmail() {
   try {
     return localStorage.getItem('portal_remember_email') || '';
@@ -24,6 +26,8 @@ function getRememberedEmail() {
 
 function Login({ setPage, onLoginSuccess, registrationNotice }) {
   const location = useLocation();
+  const formRef = useRef(null);
+  const submittingRef = useRef(false);
   const displayNotice = registrationNotice || location.state?.notice || '';
   const [formData, setFormData] = useState(() => ({
     email: getRememberedEmail(),
@@ -33,6 +37,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [slowServer, setSlowServer] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
 
@@ -55,34 +60,61 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
 
   function validate() {
     const errors = {};
-    if (!formData.email.trim()) {
+    const trimmedEmail = formData.email.trim();
+    if (!trimmedEmail) {
       errors.email = 'Email address is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = 'Please provide a valid email format';
+    } else if (trimmedEmail.length > 255) {
+      errors.email = 'Email address must not exceed 255 characters';
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      errors.email = 'Please provide a valid email address';
     }
     if (!formData.password) {
       errors.password = 'Password is required';
+    } else if (formData.password.length > 72) {
+      errors.password = 'Password must not exceed 72 characters';
     }
     return errors;
   }
 
+  function focusFirstInvalidField(errors) {
+    const firstField = ['email', 'password'].find(field => Boolean(errors[field]));
+    if (!firstField || !formRef.current) return;
+    const element = formRef.current.querySelector(`[name="${firstField}"]`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.focus({ preventScroll: true });
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
-    setErrorMessage('');
-    const errors = validate();
-    if (Object.keys(errors).length > 0) {
-      setValidationErrors(errors);
+    if (submittingRef.current || loading) {
       return;
     }
 
+    setErrorMessage('');
+    setSlowServer(false);
+    const errors = validate();
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      focusFirstInvalidField(errors);
+      return;
+    }
+
+    submittingRef.current = true;
     setLoading(true);
     try {
-      const response = await loginStudent({
-        email: formData.email.trim().toLowerCase(),
-        password: formData.password,
-      });
+      const response = await loginStudent(
+        {
+          email: formData.email.trim().toLowerCase(),
+          password: formData.password,
+        },
+        {
+          onSlowRequest: () => setSlowServer(true),
+        }
+      );
 
-      if (response && response.success && response.student) {
+      if (response && response.success === true && response.student) {
         try {
           if (rememberMe) {
             localStorage.setItem('portal_remember_email', formData.email.trim());
@@ -103,9 +135,11 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
         setErrorMessage(response?.message || 'Sign in failed. Please verify your credentials.');
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Invalid email or password. Please try again.');
+      setErrorMessage(err.message || 'Invalid email or password');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
+      setSlowServer(false);
     }
   }
 
@@ -195,8 +229,14 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
             />
 
             <AlertBanner variant="error" message={errorMessage} />
+            {slowServer && (
+              <AlertBanner
+                variant="info"
+                message="The server is waking up after being idle. This can take up to 2 minutes—please keep this page open."
+              />
+            )}
 
-            <form onSubmit={handleSubmit} noValidate>
+            <form ref={formRef} onSubmit={handleSubmit} noValidate>
               <div className="form-group" style={{ marginBottom: '16px' }}>
                 <label>Email Address *</label>
                 <div className="input-with-icon">
@@ -208,6 +248,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                     onChange={handleChange}
                     placeholder="student@college.edu"
                     autoComplete="email"
+                    maxLength={255}
                     required
                   />
                 </div>
@@ -227,6 +268,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                     onChange={handleChange}
                     placeholder="Enter your password"
                     autoComplete="current-password"
+                    maxLength={72}
                     required
                   />
                   <button
@@ -263,7 +305,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                 style={{ width: '100%', padding: '12px', fontSize: '15px' }}
               >
                 {loading ? (
-                  <>Signing In...</>
+                  <>{slowServer ? 'Waking Server & Signing In...' : 'Signing In...'}</>
                 ) : (
                   <>
                     <span>Sign In to Portal</span>

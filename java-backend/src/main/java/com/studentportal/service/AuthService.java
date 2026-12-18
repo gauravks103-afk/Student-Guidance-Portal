@@ -7,6 +7,7 @@ import com.studentportal.entity.Branch;
 import com.studentportal.entity.Course;
 import com.studentportal.entity.Student;
 import com.studentportal.entity.StudentProfile;
+import com.studentportal.exception.DuplicateEmailException;
 import com.studentportal.repository.StudentRepository;
 import com.studentportal.security.GoogleTokenVerifierService;
 import com.studentportal.security.JwtUtils;
@@ -53,7 +54,7 @@ public class AuthService {
     public AuthResult register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         if (studentRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with email '" + request.getEmail() + "' already exists.");
+            throw new DuplicateEmailException("An account with email '" + normalizedEmail + "' already exists. Please login instead.");
         }
 
         if (request.getConfirmPassword() != null && !request.getPassword().equals(request.getConfirmPassword())) {

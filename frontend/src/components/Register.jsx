@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import {
   User,
   Mail,
@@ -17,7 +17,24 @@ import {
 import { registerStudent } from '../services/authService';
 import { AlertBanner } from './ui/PortalUI';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^(?=(?:.*\d){10,15}$)\+?[0-9\s()-]{10,30}$/;
+const FIELD_ORDER = [
+  'fullName',
+  'email',
+  'password',
+  'confirmPassword',
+  'phone',
+  'semester',
+  'course',
+  'branch',
+];
+
 function Register({ setPage, onRegisterSuccess }) {
+  const formRef = useRef(null);
+  const alertRef = useRef(null);
+  const submittingRef = useRef(false);
+
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -32,6 +49,7 @@ function Register({ setPage, onRegisterSuccess }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [slowServer, setSlowServer] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
 
@@ -52,12 +70,43 @@ function Register({ setPage, onRegisterSuccess }) {
     return { score: 4, label: 'Strong', color: '#35483A' };
   }, [formData.password]);
 
+  const activeValidationMessages = FIELD_ORDER
+    .map(field => validationErrors[field])
+    .filter(Boolean);
+
+  const submitErrorMessage = errorMessage || (
+    activeValidationMessages.length > 0
+      ? activeValidationMessages.length === 1
+        ? `Please fix the highlighted field above: ${activeValidationMessages[0]}.`
+        : `Please fix the ${activeValidationMessages.length} highlighted fields above. First issue: ${activeValidationMessages[0]}.`
+      : ''
+  );
+
+  function focusFirstInvalidField(errors) {
+    const firstField = FIELD_ORDER.find(field => Boolean(errors[field]));
+    if (!firstField || !formRef.current) return;
+    const element = formRef.current.querySelector(`[name="${firstField}"]`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.focus({ preventScroll: true });
+    }
+  }
+
+  function scrollToAlert() {
+    if (alertRef.current) {
+      alertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
   function handleChange(e) {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value,
     }));
+    if (errorMessage) {
+      setErrorMessage('');
+    }
     if (validationErrors[name]) {
       setValidationErrors(prev => ({
         ...prev,
@@ -68,71 +117,117 @@ function Register({ setPage, onRegisterSuccess }) {
 
   function validate() {
     const errors = {};
-    if (!formData.fullName.trim()) {
+    const trimmedName = formData.fullName.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedPhone = formData.phone.trim();
+    const trimmedBranch = formData.branch.trim();
+
+    if (!trimmedName) {
       errors.fullName = 'Full Name is required';
+    } else if (trimmedName.length > 150) {
+      errors.fullName = 'Full Name must not exceed 150 characters';
     }
-    if (!formData.email.trim()) {
+
+    if (!trimmedEmail) {
       errors.email = 'Email address is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = 'Please provide a valid email format';
+    } else if (trimmedEmail.length > 255) {
+      errors.email = 'Email address must not exceed 255 characters';
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      errors.email = 'Please provide a valid email address';
     }
+
     if (!formData.password) {
       errors.password = 'Password is required';
     } else if (formData.password.length < 6) {
       errors.password = 'Password must be at least 6 characters long';
+    } else if (formData.password.length > 72) {
+      errors.password = 'Password must not exceed 72 characters';
     }
+
     if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
     }
-    if (!formData.phone.trim()) {
+
+    if (!trimmedPhone) {
       errors.phone = 'Phone number is required';
-    } else if (!/^[0-9+\s-]{10,15}$/.test(formData.phone.trim())) {
-      errors.phone = 'Please enter a valid 10-digit phone number';
+    } else if (trimmedPhone.length > 30 || !PHONE_REGEX.test(trimmedPhone)) {
+      errors.phone = 'Please enter a valid phone number (10 to 15 digits)';
     }
+
     if (!formData.course) {
       errors.course = 'Course selection is required';
+    } else if (formData.course.length > 150) {
+      errors.course = 'Course must not exceed 150 characters';
     }
-    if (!formData.branch.trim()) {
+
+    if (!trimmedBranch) {
       errors.branch = 'Department / Branch is required';
+    } else if (trimmedBranch.length > 150) {
+      errors.branch = 'Department / Branch must not exceed 150 characters';
     }
+
     if (!formData.semester) {
       errors.semester = 'Semester selection is required';
+    } else if (formData.semester.length > 40) {
+      errors.semester = 'Semester must not exceed 40 characters';
     }
+
     return errors;
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setErrorMessage('');
-    const errors = validate();
-    if (Object.keys(errors).length > 0) {
-      setValidationErrors(errors);
+    if (submittingRef.current || loading) {
       return;
     }
 
+    setErrorMessage('');
+    setSlowServer(false);
+    const errors = validate();
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      focusFirstInvalidField(errors);
+      return;
+    }
+
+    submittingRef.current = true;
     setLoading(true);
     try {
-      const response = await registerStudent({
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim().toLowerCase(),
-        password: formData.password,
-        confirmPassword: formData.confirmPassword,
-        phone: formData.phone.trim(),
-        course: formData.course,
-        branch: formData.branch.trim(),
-        semester: formData.semester,
-      });
+      const response = await registerStudent(
+        {
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim().toLowerCase(),
+          password: formData.password,
+          confirmPassword: formData.confirmPassword,
+          phone: formData.phone.trim(),
+          course: formData.course,
+          branch: formData.branch.trim(),
+          semester: formData.semester,
+        },
+        {
+          onSlowRequest: () => setSlowServer(true),
+        }
+      );
 
-      if (response && response.success) {
+      if (response && response.success === true) {
         if (onRegisterSuccess) {
           onRegisterSuccess('Account created successfully! Please sign in with your credentials.');
+        } else {
+          setPage('login');
         }
-        setPage('login');
+      } else {
+        setErrorMessage(
+          response?.message || 'Registration could not be completed. Unexpected response from server.'
+        );
+        scrollToAlert();
       }
     } catch (err) {
       setErrorMessage(err.message || 'Registration failed. Please verify your details.');
+      scrollToAlert();
     } finally {
+      submittingRef.current = false;
       setLoading(false);
+      setSlowServer(false);
     }
   }
 
@@ -225,9 +320,17 @@ function Register({ setPage, onRegisterSuccess }) {
             <p>Enter your academic details and contact information to get started.</p>
           </div>
 
-          <AlertBanner variant="error" message={errorMessage} />
+          <div ref={alertRef}>
+            <AlertBanner variant="error" message={errorMessage} />
+            {slowServer && (
+              <AlertBanner
+                variant="info"
+                message="The server is waking up after being idle. This can take up to 2 minutes—please keep this page open."
+              />
+            )}
+          </div>
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form ref={formRef} onSubmit={handleSubmit} noValidate>
             <div className="auth-form-grid">
               {/* Full Name */}
               <div className="form-group">
@@ -238,6 +341,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="text"
                     name="fullName"
                     placeholder="e.g. Rahul Sharma"
+                    maxLength={150}
                     value={formData.fullName}
                     onChange={handleChange}
                   />
@@ -256,6 +360,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="email"
                     name="email"
                     placeholder="e.g. rahul@college.edu"
+                    maxLength={255}
                     value={formData.email}
                     onChange={handleChange}
                   />
@@ -274,6 +379,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     placeholder="Min. 6 characters"
+                    maxLength={72}
                     value={formData.password}
                     onChange={handleChange}
                   />
@@ -319,6 +425,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
                     placeholder="Re-enter password"
+                    maxLength={72}
                     value={formData.confirmPassword}
                     onChange={handleChange}
                   />
@@ -346,6 +453,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="tel"
                     name="phone"
                     placeholder="e.g. 9876543210"
+                    maxLength={30}
                     value={formData.phone}
                     onChange={handleChange}
                   />
@@ -411,6 +519,7 @@ function Register({ setPage, onRegisterSuccess }) {
                     type="text"
                     name="branch"
                     placeholder="e.g. Computer Science"
+                    maxLength={150}
                     value={formData.branch}
                     onChange={handleChange}
                   />
@@ -422,6 +531,11 @@ function Register({ setPage, onRegisterSuccess }) {
             </div>
 
             <div style={{ marginTop: '22px' }}>
+              {submitErrorMessage && (
+                <div className="auth-alert error" role={errorMessage ? undefined : 'alert'} style={{ marginBottom: '12px' }}>
+                  <span>{submitErrorMessage}</span>
+                </div>
+              )}
               <button
                 type="submit"
                 className="btn-primary"
@@ -429,7 +543,7 @@ function Register({ setPage, onRegisterSuccess }) {
                 style={{ width: '100%', padding: '12px', fontSize: '15px' }}
               >
                 {loading ? (
-                  <>Creating Account...</>
+                  <>{slowServer ? 'Waking Server & Creating Account...' : 'Creating Account...'}</>
                 ) : (
                   <>
                     Complete Registration <ArrowRight size={17} />
