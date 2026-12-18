@@ -9,7 +9,7 @@ const AUTH_TOKEN_KEY = 'student_portal_auth_token';
 export const REQUEST_TIMEOUT_MS = 150000;
 export const COLD_START_HINT_DELAY_MS = 5000;
 
-async function handleAuthResponse(response) {
+async function handleAuthResponse(response, { includeStatus = false } = {}) {
   let data = null;
   let parsedJson = false;
   try {
@@ -26,7 +26,7 @@ async function handleAuthResponse(response) {
     if (!parsedJson || !data || typeof data !== 'object' || Array.isArray(data)) {
       throw new Error('Received an unexpected response from the server. Please try again.');
     }
-    return data;
+    return includeStatus ? { ...data, httpStatus: response.status } : data;
   }
 
   const safeData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
@@ -112,7 +112,7 @@ export async function registerStudent(registrationData, options = {}) {
       },
       options
     );
-    return await handleAuthResponse(response);
+    return await handleAuthResponse(response, { includeStatus: true });
   } catch (err) {
     handleNetworkError(err);
   }

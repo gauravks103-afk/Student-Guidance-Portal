@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   User,
   Mail,
@@ -34,6 +34,7 @@ function Register({ setPage, onRegisterSuccess }) {
   const formRef = useRef(null);
   const alertRef = useRef(null);
   const submittingRef = useRef(false);
+  const continueBtnRef = useRef(null);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -50,8 +51,15 @@ function Register({ setPage, onRegisterSuccess }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [slowServer, setSlowServer] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
+
+  useEffect(() => {
+    if (showSuccessModal && continueBtnRef.current) {
+      continueBtnRef.current.focus();
+    }
+  }, [showSuccessModal]);
 
   // Dynamic Password Strength Meter
   const passwordStrength = useMemo(() => {
@@ -209,12 +217,8 @@ function Register({ setPage, onRegisterSuccess }) {
         }
       );
 
-      if (response && response.success === true) {
-        if (onRegisterSuccess) {
-          onRegisterSuccess('Account created successfully! Please sign in with your credentials.');
-        } else {
-          setPage('login');
-        }
+      if (response && response.httpStatus === 201 && response.success === true) {
+        setShowSuccessModal(true);
       } else {
         setErrorMessage(
           response?.message || 'Registration could not be completed. Unexpected response from server.'
@@ -228,6 +232,15 @@ function Register({ setPage, onRegisterSuccess }) {
       submittingRef.current = false;
       setLoading(false);
       setSlowServer(false);
+    }
+  }
+
+  function handleContinueToLogin() {
+    setShowSuccessModal(false);
+    if (onRegisterSuccess) {
+      onRegisterSuccess('Account created successfully! Please sign in with your credentials.');
+    } else {
+      setPage('login');
     }
   }
 
@@ -567,6 +580,30 @@ function Register({ setPage, onRegisterSuccess }) {
           </div>
         </div>
       </div>
+
+      {showSuccessModal && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="register-success-title">
+          <div className="modal-card registration-success-modal">
+            <div className="success-checkmark-wrap" aria-hidden="true">
+              <svg className="success-checkmark" viewBox="0 0 56 56">
+                <circle className="success-checkmark-circle" cx="28" cy="28" r="24" fill="none" />
+                <path className="success-checkmark-check" fill="none" d="M16 29l8 8 16-17" />
+              </svg>
+            </div>
+            <h2 id="register-success-title">Registration Successful!</h2>
+            <p>Your account has been created successfully.</p>
+            <button
+              ref={continueBtnRef}
+              type="button"
+              className="btn-primary"
+              onClick={handleContinueToLogin}
+              style={{ width: '100%', padding: '12px', fontSize: '15px' }}
+            >
+              Continue to Login <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
