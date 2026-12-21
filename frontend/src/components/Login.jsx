@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { loginStudent } from '../services/authService';
+import { loginStudent, warmUpBackend } from '../services/authService';
 import {
   Eye,
   EyeOff,
@@ -37,9 +37,13 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [slowServer, setSlowServer] = useState(false);
+  const [slowServerSeconds, setSlowServerSeconds] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
+
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -93,7 +97,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
     }
 
     setErrorMessage('');
-    setSlowServer(false);
+    setSlowServerSeconds(0);
     const errors = validate();
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -110,7 +114,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
           password: formData.password,
         },
         {
-          onSlowRequest: () => setSlowServer(true),
+          onSlowRequest: (elapsedSec) => setSlowServerSeconds(elapsedSec || 1),
         }
       );
 
@@ -139,7 +143,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
     } finally {
       submittingRef.current = false;
       setLoading(false);
-      setSlowServer(false);
+      setSlowServerSeconds(0);
     }
   }
 
@@ -229,10 +233,10 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
             />
 
             <AlertBanner variant="error" message={errorMessage} />
-            {slowServer && (
+            {slowServerSeconds > 0 && (
               <AlertBanner
                 variant="info"
-                message="The server is waking up after being idle. This can take up to 2 minutes—please keep this page open."
+                message={`The server is waking up after being idle (${slowServerSeconds}s elapsed). This typically takes 1–3 minutes—your sign-in will continue automatically.`}
               />
             )}
 
@@ -305,7 +309,7 @@ function Login({ setPage, onLoginSuccess, registrationNotice }) {
                 style={{ width: '100%', padding: '12px', fontSize: '15px' }}
               >
                 {loading ? (
-                  <>{slowServer ? 'Waking Server & Signing In...' : 'Signing In...'}</>
+                  <>{slowServerSeconds > 0 ? `Waking Server & Signing In (${slowServerSeconds}s)...` : 'Signing In...'}</>
                 ) : (
                   <>
                     <span>Sign In to Portal</span>

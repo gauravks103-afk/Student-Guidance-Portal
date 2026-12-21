@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   ArrowLeft,
 } from 'lucide-react';
-import { registerStudent } from '../services/authService';
+import { registerStudent, warmUpBackend } from '../services/authService';
 import { AlertBanner } from './ui/PortalUI';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,10 +50,14 @@ function Register({ setPage, onRegisterSuccess }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [slowServer, setSlowServer] = useState(false);
+  const [slowServerSeconds, setSlowServerSeconds] = useState(0);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
+
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
 
   useEffect(() => {
     if (showSuccessModal && continueBtnRef.current) {
@@ -190,7 +194,7 @@ function Register({ setPage, onRegisterSuccess }) {
     }
 
     setErrorMessage('');
-    setSlowServer(false);
+    setSlowServerSeconds(0);
     const errors = validate();
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -213,7 +217,7 @@ function Register({ setPage, onRegisterSuccess }) {
           semester: formData.semester,
         },
         {
-          onSlowRequest: () => setSlowServer(true),
+          onSlowRequest: (elapsedSec) => setSlowServerSeconds(elapsedSec || 1),
         }
       );
 
@@ -231,7 +235,7 @@ function Register({ setPage, onRegisterSuccess }) {
     } finally {
       submittingRef.current = false;
       setLoading(false);
-      setSlowServer(false);
+      setSlowServerSeconds(0);
     }
   }
 
@@ -335,10 +339,10 @@ function Register({ setPage, onRegisterSuccess }) {
 
           <div ref={alertRef}>
             <AlertBanner variant="error" message={errorMessage} />
-            {slowServer && (
+            {slowServerSeconds > 0 && (
               <AlertBanner
                 variant="info"
-                message="The server is waking up after being idle. This can take up to 2 minutes—please keep this page open."
+                message={`The server is waking up after being idle (${slowServerSeconds}s elapsed). This typically takes 1–3 minutes—your registration will continue automatically.`}
               />
             )}
           </div>
@@ -556,7 +560,7 @@ function Register({ setPage, onRegisterSuccess }) {
                 style={{ width: '100%', padding: '12px', fontSize: '15px' }}
               >
                 {loading ? (
-                  <>{slowServer ? 'Waking Server & Creating Account...' : 'Creating Account...'}</>
+                  <>{slowServerSeconds > 0 ? `Waking Server (${slowServerSeconds}s)...` : 'Creating Account...'}</>
                 ) : (
                   <>
                     Complete Registration <ArrowRight size={17} />

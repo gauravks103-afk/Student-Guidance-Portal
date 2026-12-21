@@ -5,9 +5,36 @@ const AUTH_BASE_URL = buildApiUrl('/auth');
 
 const AUTH_STORAGE_KEY = 'student_portal_auth_user';
 const AUTH_TOKEN_KEY = 'student_portal_auth_token';
+const HEALTH_CHECK_URL = buildApiUrl('/courses');
 
-export const REQUEST_TIMEOUT_MS = 150000;
-export const COLD_START_HINT_DELAY_MS = 5000;
+export const REQUEST_TIMEOUT_MS = 60000;
+export const WAKE_UP_TIMEOUT_MS = 210000;
+export const WAKE_UP_POLL_TIMEOUT_MS = 20000;
+export const WAKE_UP_POLL_INTERVAL_MS = 3000;
+export const WARM_CACHE_TTL_MS = 60000;
+export const COLD_START_HINT_DELAY_MS = 3000;
+
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504, 520, 522, 524]);
+
+let lastBackendConfirmedAt = 0;
+let activeWarmUpPromise = null;
+
+function isNetworkFailureError(err) {
+  return Boolean(
+    err &&
+    err.name === 'TypeError' &&
+    typeof err.message === 'string' &&
+    /fetch|load failed|networkerror|network request failed/i.test(err.message)
+  );
+}
+
+function isTransientWakeError(err) {
+  return Boolean(err && (err.name === 'AbortError' || isNetworkFailureError(err) || err.isTransientGateway));
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 async function handleAuthResponse(response, { includeStatus = false } = {}) {
   let data = null;
@@ -26,7 +53,14 @@ async function handleAuthResponse(response, { includeStatus = false } = {}) {
     if (!parsedJson || !data || typeof data !== 'object' || Array.isArray(data)) {
       throw new Error('Received an unexpected response from the server. Please try again.');
     }
+    lastBackendConfirmedAt = Date.now();
     return includeStatus ? { ...data, httpStatus: response.status } : data;
+  }
+
+  if (TRANSIENT_GATEWAY_STATUSES.has(response.status)) {
+    const gatewayErr = new Error('The backend server is currently waking up or restarting. Please wait a moment and try again.');
+    gatewayErr.isTransientGateway = true;
+    throw gatewayErr;
   }
 
   const safeData = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
@@ -50,12 +84,10 @@ function handleNetworkError(err) {
   if (err && err.name === 'AbortError') {
     throw new Error('The request timed out while waiting for the server. If the server was waking up, please wait a moment and try again.');
   }
-  if (
-    err &&
-    err.name === 'TypeError' &&
-    typeof err.message === 'string' &&
-    /fetch|load failed|networkerror|network request failed/i.test(err.message)
-  ) {
+  if (err && err.isTransientGateway) {
+    throw err;
+  }
+  if (isNetworkFailureError(err)) {
     throw new Error(getBackendConnectionErrorMessage());
   }
   throw err;
@@ -69,10 +101,11 @@ async function fetchWithTimeout(url, fetchOptions, requestOptions = {}) {
   const onSlowRequest = requestOptions.onSlowRequest;
 
   const controller = new AbortController();
+  const startedAt = Date.now();
   const slowTimer =
     typeof onSlowRequest === 'function'
       ? setTimeout(() => {
-          onSlowRequest();
+          onSlowRequest(Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
         }, COLD_START_HINT_DELAY_MS)
       : null;
   const timeoutTimer = setTimeout(() => {
@@ -92,14 +125,130 @@ async function fetchWithTimeout(url, fetchOptions, requestOptions = {}) {
   }
 }
 
+/**
+ * Wake up Render Free backend safely using an idempotent GET request with short
+ * per-attempt timeouts so proxy drops during 2–3 minute cold starts never abort auth.
+ */
+export async function ensureBackendAwake(options = {}) {
+  const maxWaitMs =
+    typeof options.maxWaitMs === 'number' && options.maxWaitMs > 0
+      ? options.maxWaitMs
+      : WAKE_UP_TIMEOUT_MS;
+  const pollTimeoutMs =
+    typeof options.pollTimeoutMs === 'number' && options.pollTimeoutMs > 0
+      ? options.pollTimeoutMs
+      : WAKE_UP_POLL_TIMEOUT_MS;
+  const pollIntervalMs =
+    typeof options.pollIntervalMs === 'number' && options.pollIntervalMs >= 0
+      ? options.pollIntervalMs
+      : WAKE_UP_POLL_INTERVAL_MS;
+  const onSlowRequest = options.onSlowRequest;
+  const forceCheck = Boolean(options.forceCheck);
+
+  if (!forceCheck && lastBackendConfirmedAt > 0 && Date.now() - lastBackendConfirmedAt < WARM_CACHE_TTL_MS) {
+    return true;
+  }
+
+  const startTime = Date.now();
+  const deadline = startTime + maxWaitMs;
+  const slowHintTimer =
+    typeof onSlowRequest === 'function'
+      ? setTimeout(() => {
+          onSlowRequest(Math.max(1, Math.round((Date.now() - startTime) / 1000)));
+        }, COLD_START_HINT_DELAY_MS)
+      : null;
+
+  const progressInterval =
+    typeof onSlowRequest === 'function'
+      ? setInterval(() => {
+          const elapsed = Math.round((Date.now() - startTime) / 1000);
+          if (elapsed * 1000 >= COLD_START_HINT_DELAY_MS) {
+            onSlowRequest(elapsed);
+          }
+        }, 1000)
+      : null;
+
+  try {
+    while (Date.now() < deadline) {
+      const remainingMs = deadline - Date.now();
+      const attemptTimeoutMs = Math.max(1, Math.min(pollTimeoutMs, remainingMs));
+      try {
+        const response = await fetchWithTimeout(
+          HEALTH_CHECK_URL,
+          {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store',
+          },
+          { timeoutMs: attemptTimeoutMs }
+        );
+        if (response.ok) {
+          lastBackendConfirmedAt = Date.now();
+          return true;
+        }
+        if (!TRANSIENT_GATEWAY_STATUSES.has(response.status)) {
+          lastBackendConfirmedAt = Date.now();
+          return true;
+        }
+      } catch (err) {
+        if (!isTransientWakeError(err)) {
+          throw err;
+        }
+      }
+
+      const waitLeft = deadline - Date.now();
+      if (waitLeft <= 0) {
+        break;
+      }
+      await sleep(Math.min(pollIntervalMs, waitLeft));
+    }
+
+    throw new Error('The server is still waking up after waiting over 3 minutes. Please wait a few seconds and try again.');
+  } finally {
+    if (slowHintTimer !== null) {
+      clearTimeout(slowHintTimer);
+    }
+    if (progressInterval !== null) {
+      clearInterval(progressInterval);
+    }
+  }
+}
+
+/**
+ * Fire-and-forget pre-warm when a user visits Login or Register so Render starts
+ * waking up while they fill out the form. Never throws.
+ */
+export function warmUpBackend() {
+  if (lastBackendConfirmedAt > 0 && Date.now() - lastBackendConfirmedAt < WARM_CACHE_TTL_MS) {
+    return Promise.resolve(true);
+  }
+  if (!activeWarmUpPromise) {
+    activeWarmUpPromise = ensureBackendAwake({ maxWaitMs: 180000 })
+      .catch(() => false)
+      .finally(() => {
+        activeWarmUpPromise = null;
+      });
+  }
+  return activeWarmUpPromise;
+}
+
+export function resetWarmCacheForTests() {
+  lastBackendConfirmedAt = 0;
+  activeWarmUpPromise = null;
+}
+
 export const AUTH_EXPIRED_EVENT = 'portal:auth-expired';
 
 /**
  * Register a new student via Java Spring Boot (POST /api/auth/register).
- * Session tokens are issued upon explicit sign-in on the Login page.
+ * Ensures the backend is awake first via idempotent GET polling, then sends POST once
+ * to prevent duplicate registrations during Render cold starts.
  */
 export async function registerStudent(registrationData, options = {}) {
   try {
+    if (!options.skipWakeUp) {
+      await ensureBackendAwake(options);
+    }
     const response = await fetchWithTimeout(
       `${AUTH_BASE_URL}/register`,
       {
@@ -114,35 +263,54 @@ export async function registerStudent(registrationData, options = {}) {
     );
     return await handleAuthResponse(response, { includeStatus: true });
   } catch (err) {
+    if (isTransientWakeError(err)) {
+      lastBackendConfirmedAt = 0;
+    }
     handleNetworkError(err);
   }
 }
 
 /**
- * Login student via Java Spring Boot (POST /api/auth/login)
- * Receives and stores JWT token upon successful authentication
+ * Login student via Java Spring Boot (POST /api/auth/login).
+ * Ensures the backend is awake first and retries once if a transient gateway drop
+ * occurs right as the container wakes up.
  */
 export async function loginStudent(credentials, options = {}) {
-  try {
-    const response = await fetchWithTimeout(
-      `${AUTH_BASE_URL}/login`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
+  const maxAttempts = options.skipWakeUp ? 1 : 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      if (!options.skipWakeUp) {
+        await ensureBackendAwake({
+          ...options,
+          forceCheck: attempt > 1,
+        });
+      }
+      const response = await fetchWithTimeout(
+        `${AUTH_BASE_URL}/login`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(credentials),
         },
-        body: JSON.stringify(credentials),
-      },
-      options
-    );
-    const result = await handleAuthResponse(response);
-    if (result && result.student && result.token) {
-      saveAuthSession(result.student, result.token);
+        options
+      );
+      const result = await handleAuthResponse(response);
+      if (result && result.student && result.token) {
+        saveAuthSession(result.student, result.token);
+      }
+      return result;
+    } catch (err) {
+      if (isTransientWakeError(err)) {
+        lastBackendConfirmedAt = 0;
+        if (attempt < maxAttempts) {
+          continue;
+        }
+      }
+      handleNetworkError(err);
     }
-    return result;
-  } catch (err) {
-    handleNetworkError(err);
   }
 }
 
